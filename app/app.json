@@ -8,6 +8,7 @@
     "userInterfaceStyle": "light",
     "newArchEnabled": true,
     "splash": {
+      "image": "./assets/splash-icon.png",
       "backgroundColor": "#1CB0F6",
       "resizeMode": "contain"
     },
@@ -20,17 +21,33 @@
     },
     "android": {
       "package": "com.zumi.app",
-      "edgeToEdgeEnabled": true
+      "edgeToEdgeEnabled": true,
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png",
+        "backgroundColor": "#1CB0F6"
+      }
     },
     "web": {
       "bundler": "metro",
-      "output": "single"
+      "output": "single",
+      "favicon": "./assets/favicon.png",
+      "name": "Zumi \u2014 learn to code, then compete",
+      "shortName": "Zumi",
+      "description": "Zumi teaches Python through short daily lessons, then trains you for USACO and ACSL with real, auto-graded contest problems.",
+      "themeColor": "#1CB0F6",
+      "backgroundColor": "#FFFFFF",
+      "lang": "en"
     },
     "plugins": [
       "expo-router"
     ],
     "experiments": {
       "typedRoutes": false
-    }
+    },
+    "description": "Zumi teaches Python through short daily lessons, then trains you for USACO and ACSL with real, auto-graded contest problems.",
+    "icon": "./assets/icon.png",
+    "primaryColor": "#1CB0F6"
   }
 }

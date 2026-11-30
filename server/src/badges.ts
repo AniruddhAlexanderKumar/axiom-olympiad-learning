@@ -20,6 +20,11 @@ export const BADGES: BadgeDefinition[] = [
   { id: 'xp-1000', title: 'Thousand Club', description: 'Earn 1,000 XP.', icon: '🏅' },
 ];
 
+/** Turn badge ids into the titles players see. */
+export function badgeTitles(ids: string[]): string[] {
+  return ids.map((id) => BADGES.find((badge) => badge.id === id)?.title ?? id);
+}
+
 interface EarnedRow {
   badge_id: string;
   earned_at: string;

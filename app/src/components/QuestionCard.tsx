@@ -9,11 +9,14 @@ export function QuestionCard({
   challenge,
   onChange,
   disabled,
+  running,
   language = 'python',
 }: {
   challenge: Challenge;
   onChange: (payload: unknown, complete: boolean) => void;
   disabled?: boolean;
+  /** True while a coding answer is being executed. */
+  running?: boolean;
   language?: string;
 }) {
   useEffect(() => {
@@ -46,7 +49,7 @@ export function QuestionCard({
         <BugQuestion challenge={challenge} disabled={disabled} onChange={onChange} />
       ) : null}
       {challenge.type === 'frq' ? (
-        <FrqQuestion challenge={challenge} disabled={disabled} onChange={onChange} language={language} />
+        <FrqQuestion challenge={challenge} disabled={disabled} running={running} onChange={onChange} language={language} />
       ) : null}
     </View>
   );
@@ -421,12 +424,13 @@ function BugQuestion({
 function FrqQuestion({
   challenge,
   onChange,
-  disabled,
+  running,
   language,
 }: {
   challenge: Challenge;
   onChange: (payload: unknown, complete: boolean) => void;
   disabled?: boolean;
+  running?: boolean;
   language: string;
 }) {
   const starter = challenge.starterCode?.[language] ?? challenge.starterCode?.python ?? '';
@@ -450,7 +454,7 @@ function FrqQuestion({
         </View>
       ) : null}
       <CodeEditor value={source} onChange={setSource} language={language} />
-      {disabled ? <Text style={type.small}>Running your code in the Judge0 sandbox…</Text> : null}
+      {running ? <Text style={type.small}>Running your code against the tests…</Text> : null}
     </View>
   );
 }

@@ -1,5 +1,8 @@
 import React, { useEffect, useRef } from 'react';
-import { Animated, Easing, View } from 'react-native';
+import { Animated, Easing, Platform, View } from 'react-native';
+
+// The native animated module does not exist on web; use the JS driver there.
+const useNativeDriver = Platform.OS !== 'web';
 import { colors } from '../theme';
 
 export type MascotMood = 'idle' | 'happy' | 'cheer' | 'sad' | 'think';
@@ -20,8 +23,8 @@ export function Mascot({ mood = 'idle', size = 84 }: { mood?: MascotMood; size?:
   useEffect(() => {
     const loop = Animated.loop(
       Animated.sequence([
-        Animated.timing(bob, { toValue: -4, duration: 900, easing: Easing.inOut(Easing.quad), useNativeDriver: true }),
-        Animated.timing(bob, { toValue: 0, duration: 900, easing: Easing.inOut(Easing.quad), useNativeDriver: true }),
+        Animated.timing(bob, { toValue: -4, duration: 900, easing: Easing.inOut(Easing.quad), useNativeDriver }),
+        Animated.timing(bob, { toValue: 0, duration: 900, easing: Easing.inOut(Easing.quad), useNativeDriver }),
       ]),
     );
     loop.start();
@@ -30,7 +33,7 @@ export function Mascot({ mood = 'idle', size = 84 }: { mood?: MascotMood; size?:
 
   useEffect(() => {
     pop.setValue(0.86);
-    Animated.spring(pop, { toValue: 1, friction: 3, tension: 140, useNativeDriver: true }).start();
+    Animated.spring(pop, { toValue: 1, friction: 3, tension: 140, useNativeDriver }).start();
   }, [mood, pop]);
 
   if (size <= 0) return null;

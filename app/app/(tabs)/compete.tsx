@@ -70,7 +70,7 @@ export default function CompeteScreen() {
         <Card tone="muted" style={{ gap: 4 }}>
           <Text style={type.heading}>Code execution is offline</Text>
           <Text style={type.small}>
-            Start Judge0 and set JUDGE0_URL on the server to run submissions in the sandbox. Lessons and checks still work.
+            Code submissions cannot be graded right now. Topic lessons and tap-to-answer checks still work.
           </Text>
         </Card>
       ) : null}

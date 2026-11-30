@@ -24,6 +24,7 @@ export default function LessonScreen() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [outOfHearts, setOutOfHearts] = useState(false);
+  const [codeUnavailable, setCodeUnavailable] = useState(false);
 
   const start = useCallback(async () => {
     if (!id) return;
@@ -47,20 +48,46 @@ export default function LessonScreen() {
     start();
   }, [start]);
 
-  async function submit() {
+  async function resync() {
+    if (!session) return;
+    try {
+      const payload = await api.get<LessonSession & { completed?: boolean }>(`/lesson-sessions/${session.sessionId}`);
+      setChallenge(payload.challenge);
+      setHearts(payload.progress.hearts);
+      setProgress({ solved: payload.progress.solved, total: payload.progress.total });
+      setFeedback(null);
+      setAnswer(null);
+      setReady(false);
+      setError(null);
+    } catch {
+      // keep the current error message
+    }
+  }
+
+  async function submit(skip = false) {
     if (!session || !challenge) return;
     setBusy(true);
     setError(null);
+    setCodeUnavailable(false);
     try {
       const payload = await api.post<AnswerResponse>(`/lesson-sessions/${session.sessionId}/answer`, {
         challengeId: challenge.id,
-        answer,
+        ...(skip ? { skip: true } : { answer }),
       });
       setFeedback(payload);
       setHearts(payload.hearts);
       setProgress({ solved: payload.progress.solved, total: payload.progress.total });
     } catch (caught) {
-      if (caught instanceof ApiError && caught.status === 409) setOutOfHearts(true);
+      const details = caught instanceof ApiError ? (caught.details as { hearts?: number; stale?: boolean } | undefined) : undefined;
+      if (caught instanceof ApiError && caught.status === 409 && details?.hearts === 0) setOutOfHearts(true);
+      if (caught instanceof ApiError && caught.status === 409 && details?.stale) {
+        await resync();
+        return;
+      }
+      // Code execution can be briefly unavailable; let the learner move on.
+      if (caught instanceof ApiError && challenge.type === 'frq' && (caught.status >= 500 || caught.status === 0)) {
+        setCodeUnavailable(true);
+      }
       setError(caught instanceof ApiError ? caught.message : 'Could not check that answer.');
     } finally {
       setBusy(false);
@@ -78,6 +105,8 @@ export default function LessonScreen() {
     setFeedback(null);
     setAnswer(null);
     setReady(false);
+    setError(null);
+    setCodeUnavailable(false);
   }
 
   if (error && !session) return <Screen><ErrorNote message={error} onRetry={start} /></Screen>;
@@ -152,11 +181,13 @@ export default function LessonScreen() {
               setReady(Boolean(complete));
             }}
             disabled={Boolean(feedback) || busy}
+            running={busy && challenge.type === 'frq'}
             language={session.lesson?.id === 'review' ? 'python' : 'python'}
           />
 
           {feedback ? (
             <FeedbackBanner
+              skipped={Boolean(feedback.result.skipped)}
               correct={feedback.result.correct}
               expected={feedback.result.expected}
               explanation={feedback.result.explanation}
@@ -164,12 +195,23 @@ export default function LessonScreen() {
               last={feedback.complete}
             />
           ) : (
-            <Button
-              label={challenge.type === 'frq' ? 'Run & check' : 'Check'}
-              onPress={submit}
-              disabled={!ready}
-              loading={busy}
-            />
+            <View style={{ gap: spacing.sm }}>
+              <Button
+                label={challenge.type === 'frq' ? 'Run & check' : 'Check'}
+                onPress={() => submit()}
+                disabled={!ready}
+                loading={busy}
+              />
+              {challenge.type === 'frq' ? (
+                <Button
+                  label={codeUnavailable ? 'Skip for now (no heart lost)' : 'Skip this coding question'}
+                  variant="ghost"
+                  small
+                  disabled={busy}
+                  onPress={() => submit(true)}
+                />
+              ) : null}
+            </View>
           )}
           {error ? <Text style={[type.small, { color: colors.redDark }]}>{error}</Text> : null}
         </View>
@@ -181,18 +223,35 @@ export default function LessonScreen() {
 }
 
 function FeedbackBanner({
+  skipped,
   correct,
   expected,
   explanation,
   onContinue,
   last,
 }: {
+  skipped: boolean;
   correct: boolean;
   expected: string;
   explanation: string;
   onContinue: () => void;
   last: boolean;
 }) {
+  const [praise] = useState(() => ['Nice!', 'Exactly right!', 'You got it!'][Math.floor(Math.random() * 3)]);
+  if (skipped) {
+    return (
+      <View style={[styles.feedback, { backgroundColor: colors.surface, borderColor: colors.borderStrong }]}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
+          <Mascot mood="think" size={48} />
+          <View style={{ flex: 1 }}>
+            <Text style={type.heading}>Skipped</Text>
+            <Text style={type.small}>No heart lost. {explanation}</Text>
+          </View>
+        </View>
+        <Button label={last ? 'Finish lesson' : 'Continue'} onPress={onContinue} variant="secondary" />
+      </View>
+    );
+  }
   const mood: MascotMood = correct ? 'happy' : 'sad';
   return (
     <View style={[styles.feedback, { backgroundColor: correct ? '#DDF4FF' : '#FFECEC', borderColor: correct ? colors.green : colors.red }]}>
@@ -200,7 +259,7 @@ function FeedbackBanner({
         <Mascot mood={mood} size={48} />
         <View style={{ flex: 1 }}>
           <Text style={[type.heading, { color: correct ? colors.greenDark : colors.redDark }]}>
-            {correct ? ['Nice!', 'Exactly right!', 'You got it!'][Math.floor(Math.random() * 3)] : 'Not quite'}
+            {correct ? praise : 'Not quite'}
           </Text>
           <Text style={type.small}>{explanation}</Text>
         </View>
@@ -224,7 +283,11 @@ function SummaryView({ summary, mode }: { summary: LessonSummary; mode: 'lesson'
         <Mascot mood="cheer" size={110} />
         <Text style={type.display}>{mode === 'review' ? 'Review cleared' : 'Lesson complete!'}</Text>
         <Text style={[type.body, { color: colors.textMuted, textAlign: 'center' }]}>
-          {summary.mistakes === 0 ? 'A perfect run. That is how streaks are built.' : 'Mistakes are the ones you remember. They will come back in review.'}
+          {summary.mistakes === 0 && !summary.skipped
+            ? 'A perfect run. That is how streaks are built.'
+            : summary.mistakes === 0
+              ? 'Nicely done. Come back to the coding question any time.'
+              : 'Mistakes are the ones you remember. They will come back in review.'}
         </Text>
       </View>
 

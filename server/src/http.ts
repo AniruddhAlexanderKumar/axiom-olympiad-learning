@@ -55,3 +55,41 @@ export function errorHandler(
     error: isDbDown ? 'Database unavailable. Check DATABASE_URL.' : 'Something went wrong.',
   });
 }
+
+/**
+ * Small fixed-window rate limiter for sensitive endpoints (sign in, sign up).
+ * State is per process, which is enough to blunt password guessing on a single
+ * instance or a warm serverless function without adding Redis.
+ */
+export function rateLimit({ windowMs, max, message }: { windowMs: number; max: number; message: string }) {
+  const hits = new Map<string, { count: number; resetAt: number }>();
+  return (req: Request, res: Response, next: NextFunction): void => {
+    if (process.env.NODE_ENV === 'test') return next();
+    const now = Date.now();
+    if (hits.size > 10_000) {
+      for (const [key, entry] of hits) if (entry.resetAt <= now) hits.delete(key);
+    }
+    const key = `${req.ip ?? 'unknown'}:${req.baseUrl}${req.path}`;
+    const entry = hits.get(key);
+    if (!entry || entry.resetAt <= now) {
+      hits.set(key, { count: 1, resetAt: now + windowMs });
+      return next();
+    }
+    entry.count += 1;
+    if (entry.count > max) {
+      res.setHeader('Retry-After', String(Math.ceil((entry.resetAt - now) / 1000)));
+      res.status(429).json({ error: message });
+      return;
+    }
+    next();
+  };
+}
+
+/** Baseline security headers for every response. */
+export function securityHeaders(_req: Request, res: Response, next: NextFunction): void {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+  res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
+  next();
+}

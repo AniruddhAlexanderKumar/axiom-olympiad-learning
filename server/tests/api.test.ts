@@ -169,6 +169,36 @@ describe('compete', () => {
     assert.ok((bronze?.unlockSkills ?? []).includes('loops'));
   });
 
+  it('keeps problems in locked tiers closed', async () => {
+    const view = await call('/problems/usaco-robot-path');
+    assert.equal(view.status, 403);
+    const submit = await call('/problems/usaco-robot-path/submit', {
+      method: 'POST',
+      body: { language: 'python', source: 'print(1)' },
+    });
+    assert.equal(submit.status, 403);
+    const race = await call('/friend-challenges', { method: 'POST', body: { problemId: 'usaco-robot-path' } });
+    assert.equal(race.status, 403);
+  });
+
+  it('opens a tier once its Learn skills are complete', async () => {
+    const { query } = await import('../src/db.js');
+    const { getContent } = await import('../src/content.js');
+    const me = await call<{ user: { id: string } }>('/auth/me');
+    const content = await getContent();
+    const skills = content.learnTracks.flatMap((track) => track.skills).filter((skill) => ['loops', 'lists', 'strings'].includes(skill.id));
+    for (const lessonId of skills.flatMap((skill) => skill.lessons)) {
+      await query(
+        `INSERT INTO lesson_completions (user_id, lesson_id, accuracy, xp_awarded) VALUES ($1, $2, 1, 0)
+         ON CONFLICT (user_id, lesson_id) DO NOTHING`,
+        [me.body.user.id, lessonId],
+      );
+    }
+    const compete = await call<{ tracks: { id: string; tiers: { id: string; unlocked: boolean }[] }[] }>('/compete');
+    const bronze = compete.body.tracks.find((track) => track.id === 'usaco')?.tiers.find((tier) => tier.id === 'bronze');
+    assert.equal(bronze?.unlocked, true);
+  });
+
   it('keeps problem editorials locked and refuses execution without Judge0', async () => {
     const problem = await call<{
       editorial: string | null;
@@ -187,7 +217,7 @@ describe('compete', () => {
       body: { language: 'python', source: 'print(1)' },
     });
     assert.equal(submit.status, 503);
-    assert.match(submit.body.error, /Judge0/i);
+    assert.match(submit.body.error, /code execution/i);
   });
 
   it('exposes contests with problem counts', async () => {
@@ -229,5 +259,127 @@ describe('me', () => {
     assert.equal(league.status, 200);
     assert.equal(league.body.tier, 'bronze');
     assert.ok(league.body.standings.some((entry) => entry.isYou));
+  });
+});
+
+describe('learn locks', () => {
+  it('refuses to start a lesson whose skill is still locked', async () => {
+    const locked = await call<{ error: string }>('/learn/lessons/classes-1/start', { method: 'POST' });
+    assert.equal(locked.status, 403);
+  });
+
+  it('rejects a stale answer for a question that was already answered', async () => {
+    const started = await call<{ sessionId: string; challenge: { id: string } }>('/learn/lessons/printing-1/start', {
+      method: 'POST',
+    });
+    const stale = await call<{ details: { stale: boolean } }>(`/lesson-sessions/${started.body.sessionId}/answer`, {
+      method: 'POST',
+      body: { challengeId: 'not-the-current-question', answer: { optionId: 'a' } },
+    });
+    assert.equal(stale.status, 409);
+    assert.equal(stale.body.details.stale, true);
+  });
+
+  it('only lets coding questions be skipped', async () => {
+    const started = await call<{ sessionId: string; challenge: { id: string; type: string } }>(
+      '/learn/lessons/printing-1/start',
+      { method: 'POST' },
+    );
+    assert.notEqual(started.body.challenge.type, 'frq');
+    const skip = await call(`/lesson-sessions/${started.body.sessionId}/answer`, {
+      method: 'POST',
+      body: { challengeId: started.body.challenge.id, skip: true },
+    });
+    assert.equal(skip.status, 400);
+  });
+});
+
+describe('friend races', () => {
+  it('lets a second player join by code, but not the creator', async () => {
+    const created = await call<{ code: string }>('/friend-challenges', {
+      method: 'POST',
+      body: { problemId: 'usaco-robot-path' },
+    });
+    assert.equal(created.status, 201);
+    const own = await call('/friend-challenges/join', { method: 'POST', body: { code: created.body.code } });
+    assert.equal(own.status, 400);
+
+    const mine = token;
+    const friend = await call<{ token: string }>('/auth/register', {
+      method: 'POST',
+      auth: false,
+      body: { email: 'friend@example.com', password: 'supersecret', displayName: 'Friend' },
+    });
+    token = friend.body.token;
+    const joined = await call<{ problemId: string }>('/friend-challenges/join', {
+      method: 'POST',
+      body: { code: created.body.code.toLowerCase() },
+    });
+    assert.equal(joined.status, 200);
+    assert.equal(joined.body.problemId, 'usaco-robot-path');
+    token = mine;
+
+    const list = await call<{ challenges: { joiner: { name: string } | null; problemTitle: string }[] }>(
+      '/friend-challenges',
+    );
+    assert.equal(list.body.challenges[0]?.joiner?.name, 'Friend');
+    assert.equal(list.body.challenges[0]?.problemTitle, 'Robot Path');
+  });
+});
+
+describe('account', () => {
+  it('changes the password only with the current one', async () => {
+    const wrong = await call('/me/password', {
+      method: 'POST',
+      body: { currentPassword: 'not-it-at-all', newPassword: 'brand-new-pass' },
+    });
+    assert.equal(wrong.status, 401);
+    const changed = await call('/me/password', {
+      method: 'POST',
+      body: { currentPassword: 'supersecret', newPassword: 'brand-new-pass' },
+    });
+    assert.equal(changed.status, 200);
+    const login = await call('/auth/login', {
+      method: 'POST',
+      auth: false,
+      body: { email: 'learner@example.com', password: 'brand-new-pass' },
+    });
+    assert.equal(login.status, 200);
+  });
+
+  it('deletes the account and all progress after confirming the password', async () => {
+    const refused = await call('/me/delete', { method: 'POST', body: { password: 'wrong-password' } });
+    assert.equal(refused.status, 401);
+    const deleted = await call('/me/delete', { method: 'POST', body: { password: 'brand-new-pass' } });
+    assert.equal(deleted.status, 200);
+    const after = await call('/me');
+    assert.equal(after.status, 401);
+  });
+});
+
+describe('streaks', () => {
+  it('spends one freeze per missed day and restarts when there are not enough', async () => {
+    const { query } = await import('../src/db.js');
+    const { recordActivity, today } = await import('../src/progress.js');
+    const created = await call<{ token: string; user: { id: string } }>('/auth/register', {
+      method: 'POST',
+      auth: false,
+      body: { email: 'streaky@example.com', password: 'supersecret', displayName: 'Streaky' },
+    });
+    const userId = created.body.user.id;
+    const daysAgo = (days: number) => new Date(Date.parse(`${today()}T00:00:00Z`) - days * 86_400_000).toISOString().slice(0, 10);
+
+    await query('UPDATE user_stats SET streak = 5, longest_streak = 5, freezes = 2, last_active_on = $2 WHERE user_id = $1', [userId, daysAgo(3)]);
+    let stats = await recordActivity(userId);
+    assert.equal(stats.streak, 6, 'two missed days are covered by two freezes');
+    assert.equal(stats.freezes, 0);
+
+    await query('UPDATE user_stats SET streak = 5, freezes = 1, last_active_on = $2 WHERE user_id = $1', [userId, daysAgo(4)]);
+    stats = await recordActivity(userId);
+    assert.equal(stats.streak, 1, 'three missed days with one freeze restarts the streak');
+    assert.equal(stats.freezes, 1, 'unused freezes are kept');
+
+    stats = await recordActivity(userId);
+    assert.equal(stats.streak, 1, 'a second activity on the same day changes nothing');
   });
 });

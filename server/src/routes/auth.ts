@@ -9,10 +9,16 @@ import {
   verifyPassword,
 } from '../auth.js';
 import { getContent } from '../content.js';
-import { HttpError, wrap } from '../http.js';
-import { getStats, recordActivity } from '../progress.js';
+import { HttpError, rateLimit, wrap } from '../http.js';
+import { getStats } from '../progress.js';
 
 export const authRouter = Router();
+
+const authLimiter = rateLimit({
+  windowMs: 15 * 60_000,
+  max: 20,
+  message: 'Too many attempts. Wait a few minutes and try again.',
+});
 
 interface UserRow {
   id: string;
@@ -27,6 +33,7 @@ function sessionPayload(userId: string) {
 
 authRouter.post(
   '/register',
+  authLimiter,
   wrap(async (req, res) => {
     const email = String(req.body?.email ?? '').trim().toLowerCase();
     const password = String(req.body?.password ?? '');
@@ -34,6 +41,8 @@ authRouter.post(
 
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw new HttpError(400, 'Enter a valid email address.');
     if (password.length < 8) throw new HttpError(400, 'Use at least 8 characters for your password.');
+    if (password.length > 200) throw new HttpError(400, 'Use at most 200 characters for your password.');
+    if (email.length > 254) throw new HttpError(400, 'Enter a valid email address.');
 
     const existing = await queryOne<UserRow>('SELECT id FROM users WHERE email = $1', [email]);
     if (existing) throw new HttpError(409, 'An account with that email already exists.');
@@ -44,21 +53,21 @@ authRouter.post(
     );
     if (!created) throw new HttpError(500, 'Could not create the account.');
     await getStats(created.id);
-    await recordActivity(created.id);
     res.status(201).json(await sessionPayload(created.id));
   }),
 );
 
 authRouter.post(
   '/login',
+  authLimiter,
   wrap(async (req, res) => {
     const email = String(req.body?.email ?? '').trim().toLowerCase();
     const password = String(req.body?.password ?? '');
+    if (!email || !password || password.length > 200) throw new HttpError(401, 'That email and password do not match.');
     const user = await queryOne<UserRow>('SELECT id, password_hash FROM users WHERE email = $1', [email]);
     if (!user || !verifyPassword(password, user.password_hash)) {
       throw new HttpError(401, 'That email and password do not match.');
     }
-    await recordActivity(user.id);
     res.json(await sessionPayload(user.id));
   }),
 );

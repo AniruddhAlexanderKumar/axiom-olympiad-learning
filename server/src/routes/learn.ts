@@ -3,7 +3,7 @@ import { currentUser, requireAuth } from '../auth.js';
 import { getContent, type Challenge, type Lesson } from '../content.js';
 import { query, queryOne } from '../db.js';
 import { HttpError, wrap } from '../http.js';
-import { evaluateBadgesSafe } from '../badges.js';
+import { badgeTitles, evaluateBadgesSafe } from '../badges.js';
 import { challengeXp, gradeChallenge } from '../grade.js';
 import { runTests } from '../judge0.js';
 import { publicChallenge } from '../serialize.js';
@@ -43,6 +43,8 @@ interface SessionState {
   mistakes: number;
   xp: number;
   requeued: string[];
+  /** Coding questions the learner skipped (e.g. while code execution was down). */
+  skipped?: number;
 }
 
 interface SessionRow {
@@ -58,18 +60,44 @@ function parseState(row: SessionRow): SessionState {
   return typeof row.state === 'string' ? (JSON.parse(row.state) as SessionState) : row.state;
 }
 
-function nextLessonFor(
-  lessons: Set<string>,
-  trackId: string,
-  skills: Map<string, string[]>,
+/**
+ * The next lesson to suggest: the first unfinished lesson at or after the
+ * learner's placement skill, falling back to anything earlier they skipped.
+ */
+export function nextLessonFor(
+  completed: Set<string>,
   track: { skills: { id: string; lessons: string[] }[] },
+  placementSkillId: string | null,
 ): { lessonId: string; skillId: string } | null {
-  for (const skill of track.skills) {
+  const placementIndex = Math.max(0, track.skills.findIndex((skill) => skill.id === placementSkillId));
+  const ordered = [...track.skills.slice(placementIndex), ...track.skills.slice(0, placementIndex)];
+  for (const skill of ordered) {
     for (const lessonId of skill.lessons) {
-      if (!lessons.has(lessonId)) return { lessonId, skillId: skill.id };
+      if (!completed.has(lessonId)) return { lessonId, skillId: skill.id };
     }
   }
   return null;
+}
+
+/** Mirrors the unlock rules shown on the Learn tab. */
+async function lessonUnlocked(
+  user: { id: string; language: string; placementSkillId: string | null },
+  lessonId: string,
+): Promise<boolean> {
+  const content = await getContent();
+  const completed = await completedLessonIds(user.id);
+  if (completed.has(lessonId)) return true;
+  for (const track of content.learnTracks) {
+    const skillIndex = track.skills.findIndex((skill) => skill.lessons.includes(lessonId));
+    if (skillIndex < 0) continue;
+    if (!track.available) return false;
+    const placementIndex =
+      track.language === user.language ? track.skills.findIndex((skill) => skill.id === user.placementSkillId) : -1;
+    if (skillIndex === 0 || skillIndex <= placementIndex) return true;
+    const previous = track.skills[skillIndex - 1];
+    return Boolean(previous && previous.lessons.every((id) => completed.has(id)));
+  }
+  return false;
 }
 
 learnRouter.get(
@@ -84,9 +112,15 @@ learnRouter.get(
 
     const tracks = content.learnTracks.map((track) => {
       let previousComplete = true;
-      const skills = track.skills.map((skill) => {
+      // Skills up to and including the placement result are open from day one.
+      const placementIndex =
+        track.language === user.language
+          ? track.skills.findIndex((skill) => skill.id === user.placementSkillId)
+          : -1;
+      const skills = track.skills.map((skill, skillIndex) => {
         const done = skill.lessons.filter((lessonId) => completed.has(lessonId)).length;
-        const unlocked = track.available && (previousComplete || skillsDone.has(skill.id));
+        const unlocked =
+          track.available && (previousComplete || skillsDone.has(skill.id) || skillIndex <= placementIndex);
         previousComplete = skill.lessons.length > 0 && done === skill.lessons.length;
         return {
           id: skill.id,
@@ -120,7 +154,7 @@ learnRouter.get(
     const activeTrack = content.learnTracks.find((entry) => entry.id === track?.id);
     const nextLesson =
       activeTrack && track
-        ? nextLessonFor(completed, track.id, new Map(), activeTrack)
+        ? nextLessonFor(completed, activeTrack, user.placementSkillId)
         : null;
 
     res.json({
@@ -166,6 +200,9 @@ learnRouter.post(
     const content = await getContent();
     const lesson = content.lessons.get(String(req.params.lessonId));
     if (!lesson) throw new HttpError(404, 'That lesson does not exist.');
+    if (!(await lessonUnlocked(user, lesson.id))) {
+      throw new HttpError(403, 'Finish the earlier skills to unlock this lesson.');
+    }
     const stats = await getStats(user.id);
     if (stats.hearts <= 0) {
       throw new HttpError(409, 'Out of hearts. They refill over time, or finish a review session to earn one.', {
@@ -249,6 +286,10 @@ learnRouter.post(
     const content = await getContent();
     const challengeId = state.queue[state.index];
     if (!challengeId) throw new HttpError(409, 'This session has no question left.');
+    const sentId = req.body?.challengeId;
+    if (sentId !== undefined && String(sentId) !== challengeId) {
+      throw new HttpError(409, 'That question was already answered. Reload the lesson to continue.', { stale: true });
+    }
     const entry = content.challenges.get(challengeId);
     if (!entry) throw new HttpError(500, 'That question is missing from the content files.');
     const challenge = entry.challenge;
@@ -258,8 +299,11 @@ learnRouter.post(
       throw new HttpError(409, 'Out of hearts. Try again when one refills.', { hearts: 0 });
     }
 
-    let graded = gradeChallenge(challenge, req.body?.answer);
-    if (challenge.type === 'frq') {
+    const skipped = req.body?.skip === true;
+    if (skipped && challenge.type !== 'frq') throw new HttpError(400, 'Only coding questions can be skipped.');
+
+    let graded = skipped ? { correct: false, expected: 'Skipped', given: 'Skipped' } : gradeChallenge(challenge, req.body?.answer);
+    if (challenge.type === 'frq' && !skipped) {
       const source = String((req.body?.answer as { source?: string })?.source ?? '');
       const language = String((req.body?.answer as { language?: string })?.language ?? 'python');
       const run = await runTests({
@@ -277,18 +321,17 @@ learnRouter.post(
     }
     if (!graded) throw new HttpError(400, 'This question needs code to grade.');
 
-    await recordAttempt(user.id, challenge.id, entry.lessonId, graded.correct);
-    let hearts = stats.hearts;
+    if (!skipped) await recordAttempt(user.id, challenge.id, entry.lessonId, graded.correct);
 
-    if (graded.correct) {
+    if (skipped) {
+      state.skipped = (state.skipped ?? 0) + 1;
+    } else if (graded.correct) {
       state.xp += challengeXp(challenge);
       await addXp(user.id, challengeXp(challenge), state.mode === 'review' ? 'review' : 'lesson', state.lessonId);
       await clearReview(user.id, challenge.id);
     } else {
       state.mistakes += 1;
-      if (state.mode === 'lesson') {
-        hearts = (await spendHeart(user.id)).hearts;
-      }
+      if (state.mode === 'lesson') await spendHeart(user.id);
       if (!state.requeued.includes(challenge.id)) {
         state.requeued.push(challenge.id);
         state.queue.push(challenge.id);
@@ -300,13 +343,23 @@ learnRouter.post(
     const done = state.index >= state.queue.length;
 
     if (done) {
-      const accuracy = state.total === 0 ? 1 : Math.max(0, (state.total - state.mistakes) / state.total);
+      let bonusXp = 0;
+      const misses = state.mistakes + (state.skipped ?? 0);
+      const accuracy = state.total === 0 ? 1 : Math.max(0, (state.total - misses) / state.total);
       if (state.mode === 'lesson') {
         const lesson = content.lessons.get(state.lessonId);
-        const perfectBonus = state.mistakes === 0 ? 20 : 0;
-        const earned = state.xp + perfectBonus + (lesson?.xp ?? 0);
-        if (perfectBonus + (lesson?.xp ?? 0) > 0) {
-          await addXp(user.id, perfectBonus + (lesson?.xp ?? 0), 'lesson-complete', state.lessonId);
+        const previous = await queryOne<{ attempts: number }>(
+          'SELECT attempts FROM lesson_completions WHERE user_id = $1 AND lesson_id = $2',
+          [user.id, state.lessonId],
+        );
+        // Completion and perfect bonuses are paid once; replays still earn per-question XP.
+        const firstCompletion = !previous;
+        const perfectBonus = firstCompletion && state.mistakes === 0 && !state.skipped ? 20 : 0;
+        const completionBonus = firstCompletion ? (lesson?.xp ?? 0) : 0;
+        bonusXp = perfectBonus + completionBonus;
+        const earned = state.xp + bonusXp;
+        if (bonusXp > 0) {
+          await addXp(user.id, bonusXp, 'lesson-complete', state.lessonId);
         }
         await query(
           `INSERT INTO lesson_completions (user_id, lesson_id, accuracy, xp_awarded)
@@ -328,11 +381,12 @@ learnRouter.post(
         JSON.stringify(state),
       ]);
       summary = {
-        xpEarned: state.xp + (state.mode === 'lesson' ? (content.lessons.get(state.lessonId)?.xp ?? 0) + (state.mistakes === 0 ? 20 : 0) : 0),
+        xpEarned: state.xp + bonusXp,
         accuracy,
         mistakes: state.mistakes,
+        skipped: state.skipped ?? 0,
         streak: afterStreak.streak,
-        newBadges: badges,
+        newBadges: badgeTitles(badges),
         hearts: (await getStats(user.id)).hearts,
       };
     } else {
@@ -343,6 +397,7 @@ learnRouter.post(
     const nextEntry = nextId ? content.challenges.get(nextId) : null;
     res.json({
       result: {
+        skipped,
         correct: graded.correct,
         expected: graded.expected,
         given: graded.given,

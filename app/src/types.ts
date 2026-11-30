@@ -61,6 +61,7 @@ export interface LessonSummary {
   xpEarned: number;
   accuracy: number;
   mistakes: number;
+  skipped?: number;
   streak: number;
   newBadges: string[];
   hearts: number;
@@ -104,7 +105,7 @@ export interface LessonSession {
 }
 
 export interface AnswerResponse {
-  result: { correct: boolean; expected: string; given: string; explanation: string };
+  result: { correct: boolean; expected: string; given: string; explanation: string; skipped?: boolean };
   hearts: number;
   progress: { solved: number; total: number; mistakes: number };
   next: Challenge | null;
@@ -226,6 +227,7 @@ export interface SubmitResponse {
   solved: boolean;
   score: number;
   xpAwarded: number;
+  racesWon?: number;
   outcomes: RunOutcome[];
   editorialUnlocked: boolean;
 }

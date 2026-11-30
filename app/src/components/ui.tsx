@@ -211,7 +211,9 @@ export function ErrorNote({ message, onRetry }: { message: string; onRetry?: () 
 export function CodeBlock({ code }: { code: string }) {
   return (
     <View style={styles.codeBlock}>
-      <Text style={type.mono}>{code}</Text>
+      <Text style={[type.mono, styles.codeText]} selectable>
+        {code}
+      </Text>
     </View>
   );
 }
@@ -266,6 +268,8 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
     padding: spacing.md,
   },
+  // The block is dark, so the code must be light to be readable.
+  codeText: { color: '#E2E8F0' },
   statTile: { alignItems: 'center', gap: 2, minWidth: 72 },
   statValue: { fontSize: 20, fontWeight: '800', color: colors.text },
 });

@@ -41,6 +41,20 @@ function needsSsl(url: string): boolean {
   }
 }
 
+/**
+ * JUDGE0_URL unset: use the public Judge0 CE instance so code questions work
+ * out of the box. JUDGE0_URL="" / "off" / "disabled": turn code execution off.
+ * Anything else: that Judge0 instance (self-hosted or RapidAPI).
+ */
+export const PUBLIC_JUDGE0_URL = 'https://ce.judge0.com';
+function resolveJudge0Url(): string {
+  const raw = process.env.JUDGE0_URL;
+  if (raw === undefined) return process.env.NODE_ENV === 'test' ? '' : PUBLIC_JUDGE0_URL;
+  const value = raw.trim();
+  if (['off', 'none', 'disabled', 'false', '0'].includes(value.toLowerCase())) return '';
+  return value.replace(/\/+$/, '');
+}
+
 const databaseUrl = trim(process.env.DATABASE_URL);
 const publicUrl = (trim(process.env.PUBLIC_URL) || trim(process.env.RENDER_EXTERNAL_URL)).replace(/\/+$/, '');
 const corsOrigins = (trim(process.env.CORS_ORIGINS) || '')
@@ -70,11 +84,23 @@ export const config = {
   isVercel,
   publicUrl,
   judge0: {
-    url: trim(process.env.JUDGE0_URL).replace(/\/$/, ''),
+    url: resolveJudge0Url(),
     key: trim(process.env.JUDGE0_KEY),
     host: trim(process.env.JUDGE0_HOST),
   },
-  corsOrigins: [...new Set([...corsOrigins, publicUrl].filter(Boolean))],
+  corsOrigins: [
+    ...new Set(
+      [
+        ...corsOrigins,
+        publicUrl,
+        // Vercel exposes its deployment and production hostnames without a scheme.
+        ...[process.env.VERCEL_URL, process.env.VERCEL_PROJECT_PRODUCTION_URL, process.env.VERCEL_BRANCH_URL]
+          .map((host) => trim(host))
+          .filter(Boolean)
+          .map((host) => `https://${host}`),
+      ].filter(Boolean),
+    ),
+  ],
   contentDir: trim(process.env.CONTENT_DIR),
   webDir: trim(process.env.WEB_DIR),
 };

@@ -571,7 +571,7 @@
       },
       "tests": [
         { "stdin": "2 2\n..\n..\n", "expected": "4" },
-        { "stdin": "2 3\n.#.\n.#.\n", "expected": "1" },
+        { "stdin": "2 3\n.#.\n.#.\n", "expected": "2" },
         { "stdin": "3 3\n...\n.#.\n...\n", "expected": "8" }
       ],
       "editorial": "Standard flood fill: queue the start, mark visited on push, and count pops.",
@@ -583,7 +583,7 @@
       "tier": "gold",
       "track": "usaco",
       "difficulty": "hard",
-      "statement": "Given n integers, choose a subset with no two chosen positions adjacent, maximising the sum. Print that maximum sum.\n\nInput: the first line has n. The second line has n integers (each may be negative).\nOutput: the maximum sum.",
+      "statement": "Given n integers, choose a subset with no two chosen positions adjacent, maximising the sum. Choosing nothing is allowed (sum 0). Print that maximum sum.\n\nInput: the first line has n. The second line has n integers (each may be negative).\nOutput: the maximum sum.",
       "topics": ["usaco-dp"],
       "points": 200,
       "timeLimitMs": 2000,

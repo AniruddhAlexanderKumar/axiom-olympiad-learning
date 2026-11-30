@@ -22,6 +22,8 @@ import type { Badge, Overview } from '../../src/types';
 interface FriendChallenge {
   code: string;
   problemId: string;
+  problemTitle?: string;
+  winnerName?: string | null;
   creator: { id: string; name: string };
   joiner: { id: string; name: string } | null;
   winnerId: string | null;
@@ -42,6 +44,15 @@ export default function ProfileScreen() {
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [raceCode, setRaceCode] = useState('');
+  const [raceError, setRaceError] = useState<string | null>(null);
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [passwordMessage, setPasswordMessage] = useState<string | null>(null);
+  const [passwordError, setPasswordError] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const [deletePassword, setDeletePassword] = useState('');
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -79,6 +90,41 @@ export default function ProfileScreen() {
       setError(caught instanceof ApiError ? caught.message : 'Could not save that change.');
     } finally {
       setBusy(false);
+    }
+  }
+
+  async function joinRace() {
+    setRaceError(null);
+    try {
+      const payload = await api.post<{ problemId: string }>('/friend-challenges/join', { code: raceCode.trim() });
+      setRaceCode('');
+      router.push(`/problem/${payload.problemId}`);
+    } catch (caught) {
+      setRaceError(caught instanceof ApiError ? caught.message : 'Could not join that race.');
+    }
+  }
+
+  async function changePassword() {
+    setPasswordMessage(null);
+    setPasswordError(null);
+    try {
+      await api.post('/me/password', { currentPassword, newPassword });
+      setCurrentPassword('');
+      setNewPassword('');
+      setPasswordMessage('Password updated.');
+    } catch (caught) {
+      setPasswordError(caught instanceof ApiError ? caught.message : 'Could not change your password.');
+    }
+  }
+
+  async function deleteAccount() {
+    setDeleteError(null);
+    try {
+      await api.post('/me/delete', { password: deletePassword });
+      await signOut();
+      router.replace('/auth');
+    } catch (caught) {
+      setDeleteError(caught instanceof ApiError ? caught.message : 'Could not delete your account.');
     }
   }
 
@@ -143,21 +189,42 @@ export default function ProfileScreen() {
         </View>
       </View>
 
-      {races.length > 0 ? (
-        <View>
-          <SectionTitle title="Friend races" />
-          <Card style={{ gap: spacing.sm }}>
-            {races.map((race) => (
-              <View key={race.code} style={styles.rowBetween}>
+      <View>
+        <SectionTitle title="Friend races" />
+        <Card style={{ gap: spacing.sm }}>
+          {races.map((race) => (
+            <View key={race.code} style={styles.rowBetween}>
+              <View style={{ flex: 1 }}>
                 <Text style={type.small}>
-                  {race.creator.name} vs {race.joiner?.name ?? 'waiting…'}
+                  {race.creator.name} vs {race.joiner?.name ?? 'waiting for a friend…'}
                 </Text>
-                <Pill label={race.code} color={colors.purple} />
+                <Text style={type.tiny}>
+                  {(race.problemTitle ?? race.problemId).toUpperCase()}
+                  {race.winnerName ? ` · 🏁 ${race.winnerName.toUpperCase()} WON` : race.joiner ? ' · IN PROGRESS' : ''}
+                </Text>
               </View>
-            ))}
-          </Card>
-        </View>
-      ) : null}
+              <Pill label={race.code} color={colors.purple} />
+            </View>
+          ))}
+          {races.length === 0 ? (
+            <Text style={type.small}>Create a race from any problem page, or enter a friend's code below.</Text>
+          ) : null}
+          <View style={{ flexDirection: 'row', gap: spacing.sm, alignItems: 'center' }}>
+            <TextInput
+              value={raceCode}
+              onChangeText={(value) => setRaceCode(value.toUpperCase())}
+              placeholder="RACE CODE"
+              autoCapitalize="characters"
+              autoCorrect={false}
+              maxLength={12}
+              style={[styles.input, { flex: 1, letterSpacing: 2 }]}
+              placeholderTextColor={colors.textFaint}
+            />
+            <Button label="Join" variant="secondary" small disabled={raceCode.trim().length < 4} onPress={joinRace} />
+          </View>
+          {raceError ? <Text style={[type.small, { color: colors.redDark }]}>{raceError}</Text> : null}
+        </Card>
+      </View>
 
       <View>
         <SectionTitle title="Settings" />
@@ -227,6 +294,73 @@ export default function ProfileScreen() {
 
           {message ? <Text style={[type.small, { color: colors.greenDark }]}>{message}</Text> : null}
           {error ? <Text style={[type.small, { color: colors.redDark }]}>{error}</Text> : null}
+        </Card>
+      </View>
+
+      <View>
+        <SectionTitle title="Account" />
+        <Card style={{ gap: spacing.md }}>
+          <View style={{ gap: 6 }}>
+            <Text style={type.tiny}>CHANGE PASSWORD</Text>
+            <TextInput
+              value={currentPassword}
+              onChangeText={setCurrentPassword}
+              placeholder="Current password"
+              secureTextEntry
+              style={styles.input}
+              placeholderTextColor={colors.textFaint}
+            />
+            <TextInput
+              value={newPassword}
+              onChangeText={setNewPassword}
+              placeholder="New password (8+ characters)"
+              secureTextEntry
+              style={styles.input}
+              placeholderTextColor={colors.textFaint}
+            />
+            <Button
+              label="Update password"
+              variant="secondary"
+              small
+              disabled={!currentPassword || newPassword.length < 8}
+              onPress={changePassword}
+            />
+            {passwordMessage ? <Text style={[type.small, { color: colors.greenDark }]}>{passwordMessage}</Text> : null}
+            {passwordError ? <Text style={[type.small, { color: colors.redDark }]}>{passwordError}</Text> : null}
+          </View>
+
+          <View style={{ gap: 6 }}>
+            <Text style={type.tiny}>DELETE ACCOUNT</Text>
+            {deleting ? (
+              <>
+                <Text style={type.small}>
+                  This permanently deletes your account, XP, streaks and submissions. Enter your password to confirm.
+                </Text>
+                <TextInput
+                  value={deletePassword}
+                  onChangeText={setDeletePassword}
+                  placeholder="Password"
+                  secureTextEntry
+                  style={styles.input}
+                  placeholderTextColor={colors.textFaint}
+                />
+                <View style={{ flexDirection: 'row', gap: spacing.sm }}>
+                  <Button label="Cancel" variant="ghost" small onPress={() => setDeleting(false)} style={{ flex: 1 }} />
+                  <Button
+                    label="Delete forever"
+                    variant="danger"
+                    small
+                    disabled={!deletePassword}
+                    onPress={deleteAccount}
+                    style={{ flex: 1 }}
+                  />
+                </View>
+                {deleteError ? <Text style={[type.small, { color: colors.redDark }]}>{deleteError}</Text> : null}
+              </>
+            ) : (
+              <Button label="Delete my account" variant="ghost" small onPress={() => setDeleting(true)} />
+            )}
+          </View>
         </Card>
       </View>
 

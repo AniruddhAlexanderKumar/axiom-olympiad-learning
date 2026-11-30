@@ -112,10 +112,18 @@ export default function PlacementScreen() {
       <Button
         label="Skip the quiz"
         variant="ghost"
+        disabled={busy}
         onPress={async () => {
-          await api.post('/auth/onboarding/placement', { answers: {} });
-          await refresh();
-          router.replace('/(tabs)');
+          setBusy(true);
+          try {
+            await api.post('/auth/onboarding/placement', { answers: {} });
+            await refresh();
+            router.replace('/(tabs)');
+          } catch (caught) {
+            setError(caught instanceof ApiError ? caught.message : 'Could not skip the quiz.');
+          } finally {
+            setBusy(false);
+          }
         }}
       />
     </Screen>

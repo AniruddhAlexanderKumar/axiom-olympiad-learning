@@ -168,10 +168,32 @@ competeRouter.post(
   }),
 );
 
+/**
+ * A practice problem is open when any tier that lists it is unlocked, when it is
+ * not part of a tier at all, or when the learner is racing a friend on it.
+ */
+async function assertProblemOpen(problemId: string, userId: string): Promise<void> {
+  const content = await getContent();
+  const tiers = content.competeTracks.flatMap((track) =>
+    track.tiers.filter((tier) => tier.topics.some((topic) => topic.problemIds.includes(problemId))),
+  );
+  if (tiers.length === 0) return;
+  for (const tier of tiers) {
+    if (await tierUnlocked(userId, tier.unlockSkills)) return;
+  }
+  const race = await queryOne<{ id: string }>(
+    `SELECT id FROM friend_challenges WHERE problem_id = $1 AND (creator_id = $2 OR joiner_id = $2) LIMIT 1`,
+    [problemId, userId],
+  );
+  if (race) return;
+  throw new HttpError(403, 'Finish the Learn lessons that unlock this tier first.');
+}
+
 async function loadProblemForUser(problemId: string, userId: string) {
   const content = await getContent();
   const problem = content.problems.get(problemId);
   if (!problem) throw new HttpError(404, 'That problem does not exist.');
+  await assertProblemOpen(problemId, userId);
   const progress = await queryOne<{ attempts: number; solved: boolean }>(
     'SELECT attempts, solved FROM problem_progress WHERE user_id = $1 AND problem_id = $2',
     [userId, problemId],
@@ -222,9 +244,7 @@ competeRouter.post(
   requireAuth,
   wrap(async (req, res) => {
     const user = currentUser(req);
-    const content = await getContent();
-    const problem = content.problems.get(String(req.params.problemId));
-    if (!problem) throw new HttpError(404, 'That problem does not exist.');
+    const { problem } = await loadProblemForUser(String(req.params.problemId), user.id);
     const language = String(req.body?.language ?? 'python');
     const source = String(req.body?.source ?? '');
     const stats = await getStats(user.id);
@@ -270,6 +290,19 @@ competeRouter.post(
       [user.id, problem.id, solved],
     );
 
+    // The first player to pass every test after both joined wins the race.
+    let racesWon = 0;
+    if (solved) {
+      const won = await query<{ id: string }>(
+        `UPDATE friend_challenges SET winner_id = $1, won_at = now()
+          WHERE problem_id = $2 AND winner_id IS NULL AND joiner_id IS NOT NULL
+            AND (creator_id = $1 OR joiner_id = $1)
+          RETURNING id`,
+        [user.id, problem.id],
+      );
+      racesWon = won.length;
+    }
+
     let xpAwarded = 0;
     if (firstSolve) {
       xpAwarded = problem.points;
@@ -289,6 +322,7 @@ competeRouter.post(
       solved,
       score,
       xpAwarded,
+      racesWon,
       outcomes: run.outcomes,
       editorialUnlocked: solved || (existing?.attempts ?? 0) + 1 >= problem.editorialUnlockAfterAttempts,
       contestLanguage: stats.contestLanguage,
@@ -308,6 +342,7 @@ competeRouter.post(
     const content = await getContent();
     const problemId = String(req.body?.problemId ?? '');
     if (!content.problems.has(problemId)) throw new HttpError(404, 'Pick a real problem to race on.');
+    await assertProblemOpen(problemId, user.id);
     const row = await queryOne<{ id: string; code: string }>(
       'INSERT INTO friend_challenges (code, problem_id, creator_id) VALUES ($1, $2, $3) RETURNING id, code',
       [inviteCode(), problemId, user.id],
@@ -328,7 +363,13 @@ competeRouter.post(
     );
     if (!row) throw new HttpError(404, 'No challenge with that code.');
     if (row.creator_id === user.id) throw new HttpError(400, 'Share the code with a friend to race.');
-    await query('UPDATE friend_challenges SET joiner_id = COALESCE(joiner_id, $2) WHERE id = $1', [row.id, user.id]);
+    if (row.joiner_id && row.joiner_id !== user.id) throw new HttpError(409, 'This race already has two players.');
+    if (!row.joiner_id) {
+      await query(
+        'UPDATE friend_challenges SET joiner_id = $2, joined_at = now() WHERE id = $1 AND joiner_id IS NULL',
+        [row.id, user.id],
+      );
+    }
     res.json({ id: row.id, problemId: row.problem_id, code });
   }),
 );
@@ -356,10 +397,14 @@ competeRouter.get(
         ORDER BY f.created_at DESC LIMIT 20`,
       [user.id],
     );
+    const content = await getContent();
     res.json({
       challenges: rows.map((row) => ({
         code: row.code,
         problemId: row.problem_id,
+        problemTitle: content.problems.get(row.problem_id)?.title ?? row.problem_id,
+        winnerName:
+          row.winner_id === row.creator_id ? row.creator_name : row.winner_id ? row.joiner_name : null,
         creator: { id: row.creator_id, name: row.creator_name },
         joiner: row.joiner_id ? { id: row.joiner_id, name: row.joiner_name } : null,
         winnerId: row.winner_id,

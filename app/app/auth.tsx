@@ -67,8 +67,19 @@ export default function AuthScreen() {
           placeholder="you@example.com"
           keyboardType="email-address"
           autoCapitalize="none"
+          autoComplete="email"
         />
-        <Field label="Password" value={password} onChangeText={setPassword} placeholder="At least 8 characters" secureTextEntry />
+        <Field
+          label="Password"
+          value={password}
+          onChangeText={setPassword}
+          placeholder="At least 8 characters"
+          secureTextEntry
+          autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
+          onSubmitEditing={() => {
+            if (!busy && email.trim() && password.length >= 8) submit();
+          }}
+        />
 
         {error ? <Text style={[type.small, { color: colors.redDark }]}>{error}</Text> : null}
         <Button

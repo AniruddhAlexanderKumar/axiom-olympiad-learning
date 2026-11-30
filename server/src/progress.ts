@@ -3,6 +3,7 @@ import { getContent } from './content.js';
 
 export const HEART_MAX = 5;
 const HEART_REFRESH_MINUTES = 25;
+const MAX_FREEZES = 2;
 export const LEAGUE_TIERS = ['bronze', 'silver', 'gold', 'diamond'] as const;
 
 export interface Stats {
@@ -126,24 +127,26 @@ export async function recordActivity(userId: string): Promise<Stats> {
   if (stats.lastActiveOn === now) return stats;
 
   const gap = stats.lastActiveOn ? dayDiff(now, stats.lastActiveOn) : Number.POSITIVE_INFINITY;
+  // Each streak freeze covers exactly one missed day. If there are not enough
+  // freezes for the whole gap the streak restarts and the freezes are kept.
+  const missedDays = Number.isFinite(gap) ? Math.max(0, gap - 1) : Number.POSITIVE_INFINITY;
   let streak = 1;
-  let freezes = stats.freezes;
-
+  let freezesUsed = 0;
   if (gap === 1) {
     streak = stats.streak + 1;
-  } else if (gap > 1 && freezes > 0) {
-    freezes -= 1;
+  } else if (missedDays > 0 && missedDays <= stats.freezes && stats.streak > 0) {
+    freezesUsed = missedDays;
     streak = stats.streak + 1;
   }
 
   const longest = Math.max(stats.longestStreak, streak);
-  const earnedFreeze = streak > 0 && streak % 7 === 0 ? 1 : 0;
+  const earnedFreeze = streak > 1 && streak % 7 === 0 && stats.freezes - freezesUsed < MAX_FREEZES ? 1 : 0;
   const row = await queryOne<StatsRow>(
     `UPDATE user_stats
         SET streak = $2, longest_streak = $3, last_active_on = $4,
-            freezes = freezes - $5 + $6
+            freezes = GREATEST(0, freezes - $5 + $6)
       WHERE user_id = $1 RETURNING *`,
-    [userId, streak, longest, now, gap > 1 && stats.freezes > 0 ? 1 : 0, earnedFreeze],
+    [userId, streak, longest, now, freezesUsed, earnedFreeze],
   );
   return toStats(row as StatsRow);
 }
@@ -236,12 +239,13 @@ export async function weeklyXp(userId: string): Promise<number> {
 
 export function levelFor(xp: number): { level: number; title: string; nextLevelXp: number; progress: number } {
   const titles = ['Newcomer', 'Coder', 'Problem Solver', 'Contender', 'Competitor', 'Champion', 'Legend'];
-  const level = Math.min(titles.length, Math.floor(xp / 250) + 1);
+  // Levels keep climbing every 250 XP; the title tops out at Legend.
+  const level = Math.floor(Math.max(0, xp) / 250) + 1;
   const nextLevelXp = level * 250;
   const base = (level - 1) * 250;
   return {
     level,
-    title: titles[level - 1] ?? 'Legend',
+    title: titles[Math.min(level, titles.length) - 1] ?? 'Legend',
     nextLevelXp,
     progress: Math.min(1, (xp - base) / 250),
   };

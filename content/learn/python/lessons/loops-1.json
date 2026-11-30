@@ -46,19 +46,19 @@
     {
       "id": "loop-4-bug",
       "type": "bug",
-      "prompt": "This loop never stops. Tap the line that should change, then pick the fix.",
+      "prompt": "This loop never stops. Tap the line to change, then pick its replacement.",
       "lines": [
         { "id": "l1", "text": "n = 0" },
         { "id": "l2", "text": "while n < 3:" },
         { "id": "l3", "text": "    print(n)" }
       ],
       "fixes": [
-        { "id": "f1", "text": "    n += 1" },
+        { "id": "f1", "text": "    print(n)\n    n += 1" },
         { "id": "f2", "text": "    break" },
         { "id": "f3", "text": "while True:" }
       ],
       "answer": { "lineId": "l3", "fixId": "f1" },
-      "explanation": "n never changes, so n < 3 stays true forever. Incrementing it ends the loop."
+      "explanation": "n never changes, so n < 3 stays true forever. Adding n += 1 after the print ends the loop after 0, 1, 2."
     },
     {
       "id": "loop-5-frq",

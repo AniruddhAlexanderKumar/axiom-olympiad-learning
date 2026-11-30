@@ -1,9 +1,10 @@
 import { Router } from 'express';
-import { currentUser, loadUser, requireAuth } from '../auth.js';
+import { currentUser, hashPassword, loadUser, requireAuth, verifyPassword } from '../auth.js';
 import { badgeCatalog } from '../badges.js';
 import { getContent } from '../content.js';
 import { query, queryOne } from '../db.js';
 import { HttpError, wrap } from '../http.js';
+import { nextLessonFor } from './learn.js';
 import {
   HEART_MAX,
   completedLessonIds,
@@ -43,18 +44,13 @@ meRouter.get(
 
     const track = content.learnTracks.find((entry) => entry.language === user.language) ?? content.learnTracks[0];
     let nextLesson: { id: string; title: string; skillTitle: string } | null = null;
-    if (track) {
-      for (const skill of track.skills) {
-        const lessonId = skill.lessons.find((id) => !completed.has(id));
-        if (lessonId) {
-          nextLesson = {
-            id: lessonId,
-            title: content.lessons.get(lessonId)?.title ?? lessonId,
-            skillTitle: skill.title,
-          };
-          break;
-        }
-      }
+    const upNext = track ? nextLessonFor(completed, track, user.placementSkillId) : null;
+    if (track && upNext) {
+      nextLesson = {
+        id: upNext.lessonId,
+        title: content.lessons.get(upNext.lessonId)?.title ?? upNext.lessonId,
+        skillTitle: track.skills.find((skill) => skill.id === upNext.skillId)?.title ?? '',
+      };
     }
 
     const due = await reviewQueue(user.id, 50);
@@ -176,5 +172,39 @@ meRouter.get(
   wrap(async (req, res) => {
     const user = currentUser(req);
     res.json({ badges: await badgeCatalog(user.id) });
+  }),
+);
+
+meRouter.post(
+  '/me/delete',
+  requireAuth,
+  wrap(async (req, res) => {
+    const user = currentUser(req);
+    const password = String(req.body?.password ?? '');
+    const row = await queryOne<{ password_hash: string | null }>('SELECT password_hash FROM users WHERE id = $1', [user.id]);
+    if (!row || !verifyPassword(password, row.password_hash)) {
+      throw new HttpError(401, 'That password is not right.');
+    }
+    // Every table that references users cascades, so this removes all progress.
+    await query('DELETE FROM users WHERE id = $1', [user.id]);
+    res.json({ deleted: true });
+  }),
+);
+
+meRouter.post(
+  '/me/password',
+  requireAuth,
+  wrap(async (req, res) => {
+    const user = currentUser(req);
+    const current = String(req.body?.currentPassword ?? '');
+    const next = String(req.body?.newPassword ?? '');
+    if (next.length < 8) throw new HttpError(400, 'Use at least 8 characters for your new password.');
+    if (next.length > 200) throw new HttpError(400, 'Use at most 200 characters for your new password.');
+    const row = await queryOne<{ password_hash: string | null }>('SELECT password_hash FROM users WHERE id = $1', [user.id]);
+    if (!row || !verifyPassword(current, row.password_hash)) {
+      throw new HttpError(401, 'Your current password is not right.');
+    }
+    await query('UPDATE users SET password_hash = $2 WHERE id = $1', [user.id, hashPassword(next)]);
+    res.json({ ok: true });
   }),
 );

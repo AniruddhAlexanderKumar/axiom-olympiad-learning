@@ -120,7 +120,7 @@ export default function ProblemScreen() {
       {!problem.judgeConfigured ? (
         <Card tone="muted">
           <Text style={type.small}>
-            Judge0 is not configured on the server, so runs are unavailable. Start Judge0 and set JUDGE0_URL.
+            Code runs are switched off on this server right now, so submissions cannot be graded. Check back soon.
           </Text>
         </Card>
       ) : null}
@@ -137,6 +137,7 @@ export default function ProblemScreen() {
             <Text style={type.tiny}>{result.score} PTS</Text>
           </View>
           {result.xpAwarded > 0 ? <Text style={[type.small, { color: colors.greenDark }]}>+{result.xpAwarded} XP first solve</Text> : null}
+          {result.racesWon ? <Text style={[type.small, { color: colors.purple }]}>🏁 You won {result.racesWon === 1 ? 'a friend race' : `${result.racesWon} friend races`}!</Text> : null}
           <View style={{ gap: 4 }}>
             {result.outcomes.map((outcome) => (
               <View key={outcome.index} style={styles.outcome}>
@@ -171,8 +172,10 @@ export default function ProblemScreen() {
 
       <Card tone="muted" style={{ gap: spacing.sm }}>
         <Text style={type.heading}>Race a friend</Text>
-        <Text style={type.small}>Create a challenge code, and whoever passes the tests first wins.</Text>
-        {invite ? <Text style={[type.title, { letterSpacing: 4 }]}>{invite}</Text> : null}
+        <Text style={type.small}>
+          Create a code and share it. Your friend enters it under Profile → Friend races, and whoever passes every test first wins.
+        </Text>
+        {invite ? <Text style={[type.title, { letterSpacing: 4 }]} selectable>{invite}</Text> : null}
         <Button label="Create race" variant="secondary" small onPress={createRace} />
       </Card>
     </Screen>

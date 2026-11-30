@@ -1,15 +1,17 @@
 import React, { useState } from 'react';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useAuth } from '../src/auth';
 import { Mascot } from '../src/components/Mascot';
+import { Wordmark } from '../src/components/Landing';
 import { Button, Card, Screen } from '../src/components/ui';
 import { colors, radius, spacing, type } from '../src/theme';
 import { ApiError } from '../src/api';
 
 export default function AuthScreen() {
   const { signIn, register } = useAuth();
-  const [mode, setMode] = useState<'login' | 'register'>('login');
+  const params = useLocalSearchParams<{ mode?: string }>();
+  const [mode, setMode] = useState<'login' | 'register'>(params.mode === 'register' ? 'register' : 'login');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [displayName, setDisplayName] = useState('');
@@ -30,12 +32,28 @@ export default function AuthScreen() {
   }
 
   return (
-    <Screen>
+    <Screen style={styles.page}>
+      <View style={styles.top}>
+        <Pressable
+          accessibilityRole="link"
+          accessibilityLabel="Back to the home page"
+          onPress={() => (router.canGoBack() ? router.back() : router.replace('/welcome'))}
+          hitSlop={10}
+        >
+          <Text style={styles.back}>← Back</Text>
+        </Pressable>
+        <Wordmark size={22} />
+        <View style={{ width: 52 }} />
+      </View>
       <View style={styles.hero}>
-        <Mascot mood="happy" size={92} />
-        <Text style={type.display}>Zumi</Text>
+        <Mascot mood={mode === 'register' ? 'cheer' : 'happy'} size={120} />
+        <Text style={[type.display, { textAlign: 'center' }]}>
+          {mode === 'register' ? 'Create your profile' : 'Welcome back!'}
+        </Text>
         <Text style={[type.body, { textAlign: 'center', color: colors.textMuted }]}>
-          Short daily lessons in Python, then real contest problems.
+          {mode === 'register'
+            ? 'Save your progress and keep your streak going on any device.'
+            : 'Sign in to pick up right where you left off.'}
         </Text>
       </View>
 
@@ -111,7 +129,10 @@ function Field({
 }
 
 const styles = StyleSheet.create({
-  hero: { alignItems: 'center', gap: spacing.sm, paddingTop: spacing.xl },
+  page: { width: '100%', maxWidth: 480, alignSelf: 'center' },
+  top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  back: { fontSize: 15, fontWeight: '800', color: colors.textMuted },
+  hero: { alignItems: 'center', gap: spacing.sm, paddingTop: spacing.sm },
   tabs: { flexDirection: 'row', backgroundColor: colors.surface, borderRadius: radius.pill, padding: 4 },
   tab: { flex: 1, paddingVertical: spacing.sm, borderRadius: radius.pill, alignItems: 'center' },
   tabActive: { backgroundColor: colors.white },

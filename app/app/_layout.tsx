@@ -23,14 +23,14 @@ export default function RootLayout() {
   );
 }
 
-/** Sends signed-out visitors who open a deep link (e.g. /learn) to sign in. */
+/** Sends signed-out visitors who open a protected link (e.g. /learn) to the home page. */
 function SignInGuard() {
   const { user, loading } = useAuth();
   const segments = useSegments() as string[];
   const area = segments[0];
   useEffect(() => {
     if (loading || user) return;
-    if (area && area !== 'auth') router.replace('/auth');
+    if (area && area !== 'auth' && area !== 'welcome') router.replace('/welcome');
   }, [loading, user, area]);
   return null;
 }

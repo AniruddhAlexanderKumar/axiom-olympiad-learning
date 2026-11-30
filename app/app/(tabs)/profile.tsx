@@ -122,7 +122,7 @@ export default function ProfileScreen() {
     try {
       await api.post('/me/delete', { password: deletePassword });
       await signOut();
-      router.replace('/auth');
+      router.replace('/welcome');
     } catch (caught) {
       setDeleteError(caught instanceof ApiError ? caught.message : 'Could not delete your account.');
     }
@@ -369,7 +369,7 @@ export default function ProfileScreen() {
         variant="secondary"
         onPress={async () => {
           await signOut();
-          router.replace('/auth');
+          router.replace('/welcome');
         }}
       />
       <Text style={[type.tiny, { textAlign: 'center' }]}>

@@ -1,0 +1,137 @@
+{
+  "id": "conditionals-2",
+  "title": "Comparisons and logic",
+  "skillId": "conditionals",
+  "language": "python",
+  "xp": 30,
+  "intro": {
+    "title": "and, or and not combine conditions",
+    "body": "and needs both sides to be True, or needs at least one, and not flips a value. Remember: == compares, = assigns.",
+    "sample": "age = 15\nprint(age >= 13 and age < 18)  # True"
+  },
+  "challenges": [
+    {
+      "id": "cond2-1-mcq",
+      "type": "mcq",
+      "prompt": "What does this print?",
+      "code": "x = 7\nprint(x > 5 and x < 10)",
+      "options": [
+        {
+          "id": "a",
+          "text": "True"
+        },
+        {
+          "id": "b",
+          "text": "False"
+        },
+        {
+          "id": "c",
+          "text": "7"
+        },
+        {
+          "id": "d",
+          "text": "An error"
+        }
+      ],
+      "answer": "a",
+      "explanation": "7 > 5 and 7 < 10 are both True, so and gives True."
+    },
+    {
+      "id": "cond2-2-match",
+      "type": "match",
+      "prompt": "Match each expression with its value.",
+      "pairs": [
+        {
+          "left": "True and False",
+          "right": "False"
+        },
+        {
+          "left": "True or False",
+          "right": "True"
+        },
+        {
+          "left": "10 % 2",
+          "right": "0"
+        },
+        {
+          "left": "7 % 2",
+          "right": "1"
+        }
+      ],
+      "explanation": "and needs both, or needs one, and % gives the remainder after division."
+    },
+    {
+      "id": "cond2-3-mcq",
+      "type": "mcq",
+      "prompt": "What does this print?",
+      "code": "n = 15\nif n % 3 == 0 and n % 5 == 0:\n    print(\"FizzBuzz\")\nelif n % 3 == 0:\n    print(\"Fizz\")\nelse:\n    print(n)",
+      "options": [
+        {
+          "id": "a",
+          "text": "FizzBuzz"
+        },
+        {
+          "id": "b",
+          "text": "Fizz"
+        },
+        {
+          "id": "c",
+          "text": "15"
+        },
+        {
+          "id": "d",
+          "text": "Buzz"
+        }
+      ],
+      "answer": "a",
+      "explanation": "15 divides by both 3 and 5, so the first branch runs."
+    },
+    {
+      "id": "cond2-4-tf",
+      "type": "true-false",
+      "prompt": "Check the claim.",
+      "statement": "Only the first matching branch of an if/elif chain runs.",
+      "code": "x = 10\nif x > 5:\n    print(\"big\")\nelif x > 2:\n    print(\"medium\")",
+      "answer": true,
+      "explanation": "Python stops at the first True condition, so this prints big and skips medium."
+    },
+    {
+      "id": "cond2-5-bug",
+      "type": "bug",
+      "prompt": "This should print equal but gives a SyntaxError. Fix it.",
+      "lines": [
+        {
+          "id": "l1",
+          "text": "a = 4"
+        },
+        {
+          "id": "l2",
+          "text": "if a = 4:"
+        },
+        {
+          "id": "l3",
+          "text": "    print(\"equal\")"
+        }
+      ],
+      "fixes": [
+        {
+          "id": "f1",
+          "text": "if a == 4:"
+        },
+        {
+          "id": "f2",
+          "text": "if a := 4"
+        },
+        {
+          "id": "f3",
+          "text": "if (a = 4):"
+        }
+      ],
+      "answer": {
+        "lineId": "l2",
+        "fixId": "f1"
+      },
+      "explanation": "A single = assigns a value. Comparing needs ==."
+    }
+  ]
+}

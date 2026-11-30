@@ -28,6 +28,21 @@ describe('content integrity', () => {
     }
   });
 
+  it('gives every skill a core, practice and challenge lesson plus a tip sheet', () => {
+    for (const track of content.learnTracks) {
+      for (const skill of track.skills) {
+        assert.equal(skill.lessons.length, 3, `${skill.id} should have three lessons`);
+        assert.ok((skill.guide?.tips.length ?? 0) >= 3, `${skill.id} needs tips`);
+        assert.ok((skill.guide?.mistakes.length ?? 0) >= 2, `${skill.id} needs common mistakes`);
+        for (const lessonId of skill.lessons) {
+          const lesson = content.lessons.get(lessonId);
+          assert.equal(lesson?.skillId, skill.id, `${lessonId} belongs to ${skill.id}`);
+          assert.ok((lesson?.challenges.length ?? 0) >= 5, `${lessonId} needs at least five questions`);
+        }
+      }
+    }
+  });
+
   it('has an answer key that matches every question', () => {
     const challenges = [
       ...[...content.lessons.values()].flatMap((lesson) => lesson.challenges),

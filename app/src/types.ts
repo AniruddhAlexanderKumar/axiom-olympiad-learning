@@ -57,7 +57,12 @@ export interface Overview {
   contests: { id: string; title: string; score: number; finished: boolean }[];
 }
 
+export type SessionMode = 'lesson' | 'review' | 'practice' | 'test';
+
 export interface LessonSummary {
+  mode?: SessionMode;
+  passed?: boolean;
+  skillId?: string;
   xpEarned: number;
   accuracy: number;
   mistakes: number;
@@ -101,7 +106,9 @@ export interface LessonSession {
   lesson: { id: string; title: string; xp: number; intro: { title: string; body: string; sample?: string } } | null;
   challenge: Challenge | null;
   progress: { solved: number; total: number; hearts: number; mistakes?: number };
-  mode?: 'lesson' | 'review';
+  mode?: SessionMode;
+  test?: { skillId: string; skillTitle?: string; maxMistakes: number; unlocks?: string[] };
+  weakSpots?: number;
 }
 
 export interface AnswerResponse {
@@ -113,19 +120,29 @@ export interface AnswerResponse {
   summary: LessonSummary | null;
 }
 
+export type LessonKind = 'core' | 'practice' | 'challenge';
+
 export interface LearnLesson {
   id: string;
   title: string;
+  kind: LessonKind;
   completed: boolean;
+  unlocked: boolean;
   xp: number;
+  challengeCount: number;
 }
 
 export interface Skill {
   id: string;
   title: string;
   summary: string;
+  unit: number;
   unlocked: boolean;
+  learned: boolean;
   completed: boolean;
+  mastered: boolean;
+  hasGuide: boolean;
+  canTestOut: boolean;
   lessonCount: number;
   lessonsDone: number;
   lessons: LearnLesson[];
@@ -140,6 +157,7 @@ export interface LearnTrack {
   skills: Skill[];
   completedLessons: number;
   totalLessons: number;
+  masteredSkills: number;
 }
 
 export interface LearnData {
@@ -148,6 +166,14 @@ export interface LearnData {
   nextLesson: { lessonId: string; skillId: string; title: string; skillTitle: string } | null;
   hearts: number;
   reviewDue: number;
+  practiceAvailable: boolean;
+}
+
+export interface SkillGuideData {
+  skill: { id: string; title: string; summary: string; unit: number };
+  tips: { title: string; body: string; code?: string }[];
+  mistakes: string[];
+  keyIdeas: { lessonId: string; lessonTitle: string; kind: LessonKind; title: string; body: string; sample: string | null }[];
 }
 
 export interface CompeteTopic {

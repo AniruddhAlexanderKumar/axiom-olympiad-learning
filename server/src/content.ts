@@ -88,11 +88,17 @@ export interface Lesson {
   challenges: Challenge[];
 }
 
+export interface SkillGuide {
+  tips: { title: string; body: string; code?: string }[];
+  mistakes: string[];
+}
+
 export interface Skill {
   id: string;
   title: string;
   summary: string;
   lessons: string[];
+  guide?: SkillGuide;
 }
 
 export interface LearnTrack {

@@ -1,0 +1,132 @@
+{
+  "id": "variables-2",
+  "title": "Types and conversions",
+  "skillId": "variables",
+  "language": "python",
+  "xp": 30,
+  "intro": {
+    "title": "Every value has a type",
+    "body": "int is for whole numbers, float for decimals, str for text and bool for True/False. int(), float() and str() convert between them.",
+    "sample": "age = \"15\"\nprint(int(age) + 1)  # 16\nprint(type(3.5))     # <class 'float'>"
+  },
+  "challenges": [
+    {
+      "id": "var2-1-mcq",
+      "type": "mcq",
+      "prompt": "What type is x?",
+      "code": "x = 7 / 2",
+      "options": [
+        {
+          "id": "a",
+          "text": "int"
+        },
+        {
+          "id": "b",
+          "text": "float"
+        },
+        {
+          "id": "c",
+          "text": "str"
+        },
+        {
+          "id": "d",
+          "text": "bool"
+        }
+      ],
+      "answer": "b",
+      "explanation": "The / operator always gives a float, so 7 / 2 is 3.5."
+    },
+    {
+      "id": "var2-2-mcq",
+      "type": "mcq",
+      "prompt": "What does this print?",
+      "code": "print(7 // 2, 7 % 2)",
+      "options": [
+        {
+          "id": "a",
+          "text": "3.5 1"
+        },
+        {
+          "id": "b",
+          "text": "3 1"
+        },
+        {
+          "id": "c",
+          "text": "3 0.5"
+        },
+        {
+          "id": "d",
+          "text": "4 1"
+        }
+      ],
+      "answer": "b",
+      "explanation": "// divides and rounds down (3) and % gives the remainder (1)."
+    },
+    {
+      "id": "var2-3-match",
+      "type": "match",
+      "prompt": "Match each conversion with its result.",
+      "pairs": [
+        {
+          "left": "int(\"42\")",
+          "right": "42"
+        },
+        {
+          "left": "str(42)",
+          "right": "\"42\""
+        },
+        {
+          "left": "float(3)",
+          "right": "3.0"
+        },
+        {
+          "left": "bool(0)",
+          "right": "False"
+        }
+      ],
+      "explanation": "int and float make numbers, str makes text, and 0 counts as False."
+    },
+    {
+      "id": "var2-4-tf",
+      "type": "true-false",
+      "prompt": "Check the claim.",
+      "statement": "In Python, \"5\" + \"5\" gives \"55\".",
+      "answer": true,
+      "explanation": "Adding two strings joins them, so the result is the text 55."
+    },
+    {
+      "id": "var2-5-bug",
+      "type": "bug",
+      "prompt": "The user types 10. This should print 11 but crashes. Fix it.",
+      "lines": [
+        {
+          "id": "l1",
+          "text": "n = input()"
+        },
+        {
+          "id": "l2",
+          "text": "print(n + 1)"
+        }
+      ],
+      "fixes": [
+        {
+          "id": "f1",
+          "text": "print(int(n) + 1)"
+        },
+        {
+          "id": "f2",
+          "text": "print(n + \"1\")"
+        },
+        {
+          "id": "f3",
+          "text": "print(str(n + 1))"
+        }
+      ],
+      "answer": {
+        "lineId": "l2",
+        "fixId": "f1"
+      },
+      "explanation": "input() always returns text. Convert it with int() before doing maths; n + \"1\" would print 101."
+    }
+  ]
+}

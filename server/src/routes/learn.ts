@@ -12,7 +12,6 @@ import {
   addXp,
   clearReview,
   completedLessonIds,
-  completedSkills,
   getStats,
   grantHeart,
   recordActivity,
@@ -34,9 +33,19 @@ const TYPE_RAMP: Record<string, number> = {
   frq: 4,
 };
 
+type SessionMode = 'lesson' | 'review' | 'practice' | 'test';
+
+/** Test out: this many wrong answers ends the test. */
+export const TEST_MAX_MISTAKES = 3;
+const TEST_QUESTIONS = 8;
+const PRACTICE_QUESTIONS = 8;
+const TEST_OUT_XP = 30;
+
 interface SessionState {
-  mode: 'lesson' | 'review';
+  mode: SessionMode;
   lessonId: string;
+  /** Practice and test-out sessions are tied to a skill. */
+  skillId?: string;
   queue: string[];
   index: number;
   total: number;
@@ -45,6 +54,22 @@ interface SessionState {
   requeued: string[];
   /** Coding questions the learner skipped (e.g. while code execution was down). */
   skipped?: number;
+  /** Test out only: whether the learner passed. */
+  passed?: boolean;
+}
+
+export type LessonKind = 'core' | 'practice' | 'challenge';
+export function lessonKind(index: number): LessonKind {
+  return index === 0 ? 'core' : index === 1 ? 'practice' : 'challenge';
+}
+
+function shuffle<T>(items: T[]): T[] {
+  const copy = [...items];
+  for (let i = copy.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j] as T, copy[i] as T];
+  }
+  return copy;
 }
 
 interface SessionRow {
@@ -70,7 +95,13 @@ export function nextLessonFor(
   placementSkillId: string | null,
 ): { lessonId: string; skillId: string } | null {
   const placementIndex = Math.max(0, track.skills.findIndex((skill) => skill.id === placementSkillId));
-  const ordered = [...track.skills.slice(placementIndex), ...track.skills.slice(0, placementIndex)];
+  // Continue from the furthest unit reached (placement, a finished core lesson
+  // or a test out); earlier unfinished lessons come after the rest.
+  let frontier = placementIndex;
+  track.skills.forEach((skill, index) => {
+    if (skill.lessons[0] && completed.has(skill.lessons[0])) frontier = Math.max(frontier, index);
+  });
+  const ordered = [...track.skills.slice(frontier), ...track.skills.slice(0, frontier)];
   for (const skill of ordered) {
     for (const lessonId of skill.lessons) {
       if (!completed.has(lessonId)) return { lessonId, skillId: skill.id };
@@ -79,25 +110,64 @@ export function nextLessonFor(
   return null;
 }
 
+interface UnlockUser {
+  id: string;
+  language: string;
+  placementSkillId: string | null;
+}
+
+/**
+ * A skill opens when it is the first skill, sits at or before the placement
+ * result, or the previous skill has been learned (its core lesson finished).
+ * Inside a skill, lessons open one after another.
+ */
+function skillOpen(
+  track: { language: string; available: boolean; skills: { id: string; lessons: string[] }[] },
+  skillIndex: number,
+  completed: Set<string>,
+  user: UnlockUser,
+): boolean {
+  if (!track.available) return false;
+  const skill = track.skills[skillIndex];
+  if (!skill) return false;
+  if (skillIndex === 0) return true;
+  if (skill.lessons[0] && completed.has(skill.lessons[0])) return true;
+  const placementIndex =
+    track.language === user.language ? track.skills.findIndex((entry) => entry.id === user.placementSkillId) : -1;
+  if (skillIndex <= placementIndex) return true;
+  const previousCore = track.skills[skillIndex - 1]?.lessons[0];
+  return Boolean(previousCore && completed.has(previousCore));
+}
+
+function lessonOpen(skillUnlocked: boolean, lessons: string[], index: number, completed: Set<string>): boolean {
+  const lessonId = lessons[index];
+  if (lessonId && completed.has(lessonId)) return true;
+  if (!skillUnlocked) return false;
+  if (index === 0) return true;
+  const previous = lessons[index - 1];
+  return Boolean(previous && completed.has(previous));
+}
+
 /** Mirrors the unlock rules shown on the Learn tab. */
-async function lessonUnlocked(
-  user: { id: string; language: string; placementSkillId: string | null },
-  lessonId: string,
-): Promise<boolean> {
+async function lessonUnlocked(user: UnlockUser, lessonId: string): Promise<boolean> {
   const content = await getContent();
   const completed = await completedLessonIds(user.id);
   if (completed.has(lessonId)) return true;
   for (const track of content.learnTracks) {
     const skillIndex = track.skills.findIndex((skill) => skill.lessons.includes(lessonId));
     if (skillIndex < 0) continue;
-    if (!track.available) return false;
-    const placementIndex =
-      track.language === user.language ? track.skills.findIndex((skill) => skill.id === user.placementSkillId) : -1;
-    if (skillIndex === 0 || skillIndex <= placementIndex) return true;
-    const previous = track.skills[skillIndex - 1];
-    return Boolean(previous && previous.lessons.every((id) => completed.has(id)));
+    const skill = track.skills[skillIndex] as { lessons: string[] };
+    return lessonOpen(skillOpen(track, skillIndex, completed, user), skill.lessons, skill.lessons.indexOf(lessonId), completed);
   }
   return false;
+}
+
+function findSkill(content: Awaited<ReturnType<typeof getContent>>, skillId: string) {
+  for (const track of content.learnTracks) {
+    const index = track.skills.findIndex((skill) => skill.id === skillId);
+    if (index >= 0) return { track, skill: track.skills[index] as (typeof track.skills)[number], index };
+  }
+  return null;
 }
 
 learnRouter.get(
@@ -108,34 +178,38 @@ learnRouter.get(
     const content = await getContent();
     const completed = await completedLessonIds(user.id);
     const stats = await getStats(user.id);
-    const skillsDone = await completedSkills(user.id);
 
     const tracks = content.learnTracks.map((track) => {
-      let previousComplete = true;
-      // Skills up to and including the placement result are open from day one.
-      const placementIndex =
-        track.language === user.language
-          ? track.skills.findIndex((skill) => skill.id === user.placementSkillId)
-          : -1;
       const skills = track.skills.map((skill, skillIndex) => {
         const done = skill.lessons.filter((lessonId) => completed.has(lessonId)).length;
-        const unlocked =
-          track.available && (previousComplete || skillsDone.has(skill.id) || skillIndex <= placementIndex);
-        previousComplete = skill.lessons.length > 0 && done === skill.lessons.length;
+        const unlocked = skillOpen(track, skillIndex, completed, user);
+        const learned = Boolean(skill.lessons[0] && completed.has(skill.lessons[0]));
+        const mastered = skill.lessons.length > 0 && done === skill.lessons.length;
         return {
           id: skill.id,
           title: skill.title,
           summary: skill.summary,
+          unit: skillIndex + 1,
           unlocked,
-          completed: previousComplete,
+          learned,
+          completed: mastered,
+          mastered,
+          hasGuide: Boolean(skill.guide),
+          canTestOut: track.available && !unlocked && !learned,
           lessonCount: skill.lessons.length,
           lessonsDone: done,
-          lessons: skill.lessons.map((lessonId) => ({
-            id: lessonId,
-            title: content.lessons.get(lessonId)?.title ?? lessonId,
-            completed: completed.has(lessonId),
-            xp: content.lessons.get(lessonId)?.xp ?? 0,
-          })),
+          lessons: skill.lessons.map((lessonId, index) => {
+            const lesson = content.lessons.get(lessonId);
+            return {
+              id: lessonId,
+              title: lesson?.title ?? lessonId,
+              kind: lessonKind(index),
+              completed: completed.has(lessonId),
+              unlocked: lessonOpen(unlocked, skill.lessons, index, completed),
+              xp: lesson?.xp ?? 0,
+              challengeCount: lesson?.challenges.length ?? 0,
+            };
+          }),
         };
       });
       return {
@@ -147,6 +221,7 @@ learnRouter.get(
         skills,
         completedLessons: skills.reduce((sum, skill) => sum + skill.lessonsDone, 0),
         totalLessons: skills.reduce((sum, skill) => sum + skill.lessonCount, 0),
+        masteredSkills: skills.filter((skill) => skill.mastered).length,
       };
     });
 
@@ -170,6 +245,7 @@ learnRouter.get(
         : null,
       hearts: stats.hearts,
       reviewDue: (await reviewQueue(user.id, 50)).length,
+      practiceAvailable: completed.size > 0,
     });
   }),
 );
@@ -236,6 +312,161 @@ learnRouter.post(
   }),
 );
 
+async function createSession(userId: string, state: SessionState) {
+  const row = await queryOne<SessionRow>(
+    'INSERT INTO lesson_sessions (user_id, lesson_id, state) VALUES ($1, $2, $3::jsonb) RETURNING *',
+    [userId, state.lessonId, JSON.stringify(state)],
+  );
+  if (!row) throw new HttpError(500, 'Could not start the session.');
+  return row;
+}
+
+learnRouter.get(
+  '/learn/skills/:skillId/guide',
+  requireAuth,
+  wrap(async (req, res) => {
+    const content = await getContent();
+    const found = findSkill(content, String(req.params.skillId));
+    if (!found) throw new HttpError(404, 'That skill does not exist.');
+    const { skill, index } = found;
+    res.json({
+      skill: { id: skill.id, title: skill.title, summary: skill.summary, unit: index + 1 },
+      tips: skill.guide?.tips ?? [],
+      mistakes: skill.guide?.mistakes ?? [],
+      keyIdeas: skill.lessons
+        .map((lessonId) => content.lessons.get(lessonId))
+        .filter((lesson): lesson is Lesson => Boolean(lesson))
+        .map((lesson, lessonIndex) => ({
+          lessonId: lesson.id,
+          lessonTitle: lesson.title,
+          kind: lessonKind(lessonIndex),
+          title: lesson.intro.title,
+          body: lesson.intro.body,
+          sample: lesson.intro.sample ?? null,
+        })),
+    });
+  }),
+);
+
+/**
+ * Practice: questions from finished lessons, weakest first. No hearts are lost,
+ * correct answers earn half XP and finishing refills a heart.
+ */
+learnRouter.post(
+  '/learn/practice/start',
+  requireAuth,
+  wrap(async (req, res) => {
+    const user = currentUser(req);
+    const content = await getContent();
+    const completed = await completedLessonIds(user.id);
+    const skillId = req.body?.skillId ? String(req.body.skillId) : null;
+    let lessonIds = [...completed];
+    if (skillId) {
+      const found = findSkill(content, skillId);
+      if (!found) throw new HttpError(404, 'That skill does not exist.');
+      lessonIds = found.skill.lessons.filter((lessonId) => completed.has(lessonId));
+    }
+    const pool = lessonIds.flatMap((lessonId) => content.lessons.get(lessonId)?.challenges ?? []);
+    if (pool.length === 0) {
+      throw new HttpError(409, skillId ? 'Finish a lesson in this skill to practise it.' : 'Finish a lesson first, then come back to practise.');
+    }
+    const misses = await query<{ challenge_id: string; misses: number }>(
+      `SELECT challenge_id, SUM(CASE WHEN correct THEN 0 ELSE 1 END)::int AS misses
+         FROM challenge_attempts WHERE user_id = $1 GROUP BY challenge_id`,
+      [user.id],
+    );
+    const missCount = new Map(misses.map((row) => [row.challenge_id, Number(row.misses)]));
+    const ranked = shuffle(pool).sort((a, b) => (missCount.get(b.id) ?? 0) - (missCount.get(a.id) ?? 0));
+    const picked: Challenge[] = [];
+    let coding = 0;
+    for (const challenge of ranked) {
+      if (picked.length >= PRACTICE_QUESTIONS) break;
+      if (challenge.type === 'frq') {
+        if (coding >= 1) continue;
+        coding += 1;
+      }
+      picked.push(challenge);
+    }
+    const ordered = picked.sort((a, b) => (TYPE_RAMP[a.type] ?? 0) - (TYPE_RAMP[b.type] ?? 0));
+    const state: SessionState = {
+      mode: 'practice',
+      lessonId: 'practice',
+      skillId: skillId ?? undefined,
+      queue: ordered.map((challenge) => challenge.id),
+      index: 0,
+      total: ordered.length,
+      mistakes: 0,
+      xp: 0,
+      requeued: [],
+    };
+    const row = await createSession(user.id, state);
+    const stats = await getStats(user.id);
+    res.status(201).json({
+      sessionId: row.id,
+      mode: 'practice',
+      lesson: null,
+      challenge: publicChallenge(ordered[0] as Challenge),
+      progress: { solved: 0, total: ordered.length, hearts: stats.hearts },
+      weakSpots: ordered.filter((challenge) => (missCount.get(challenge.id) ?? 0) > 0).length,
+    });
+  }),
+);
+
+/**
+ * Test out: jump ahead to a locked skill. Eight questions from that skill and
+ * the skills it skips; three mistakes ends the test. Passing marks the core
+ * lesson of every skill up to it as learned.
+ */
+learnRouter.post(
+  '/learn/skills/:skillId/test/start',
+  requireAuth,
+  wrap(async (req, res) => {
+    const user = currentUser(req);
+    const content = await getContent();
+    const found = findSkill(content, String(req.params.skillId));
+    if (!found) throw new HttpError(404, 'That skill does not exist.');
+    const { track, skill, index } = found;
+    const completed = await completedLessonIds(user.id);
+    if (skillOpen(track, index, completed, user)) {
+      throw new HttpError(409, 'This skill is already open. Start its first lesson instead.');
+    }
+    const firstGap = track.skills.findIndex((entry, i) => i <= index && !(entry.lessons[0] && completed.has(entry.lessons[0])));
+    const skipped = track.skills.slice(Math.max(0, firstGap), index);
+    const notCode = (challenge: Challenge) => challenge.type !== 'frq';
+    const fromTarget = shuffle(skill.lessons.flatMap((lessonId) => content.lessons.get(lessonId)?.challenges ?? []).filter(notCode));
+    const fromSkipped = shuffle(
+      skipped.flatMap((entry) => entry.lessons.flatMap((lessonId) => content.lessons.get(lessonId)?.challenges ?? [])).filter(notCode),
+    );
+    const targetCount = skipped.length === 0 ? TEST_QUESTIONS : Math.ceil(TEST_QUESTIONS / 2);
+    const picked = [...fromTarget.slice(0, targetCount)];
+    picked.push(...fromSkipped.slice(0, TEST_QUESTIONS - picked.length));
+    if (picked.length < TEST_QUESTIONS) picked.push(...fromTarget.slice(targetCount, targetCount + TEST_QUESTIONS - picked.length));
+    if (picked.length === 0) throw new HttpError(409, 'There are no questions for this test yet.');
+    const ordered = shuffle(picked).sort((a, b) => (TYPE_RAMP[a.type] ?? 0) - (TYPE_RAMP[b.type] ?? 0));
+    const state: SessionState = {
+      mode: 'test',
+      lessonId: `test:${skill.id}`,
+      skillId: skill.id,
+      queue: ordered.map((challenge) => challenge.id),
+      index: 0,
+      total: ordered.length,
+      mistakes: 0,
+      xp: 0,
+      requeued: [],
+    };
+    const row = await createSession(user.id, state);
+    const stats = await getStats(user.id);
+    res.status(201).json({
+      sessionId: row.id,
+      mode: 'test',
+      lesson: null,
+      challenge: publicChallenge(ordered[0] as Challenge),
+      progress: { solved: 0, total: ordered.length, hearts: stats.hearts },
+      test: { skillId: skill.id, skillTitle: skill.title, maxMistakes: TEST_MAX_MISTAKES, unlocks: [...skipped, skill].map((entry) => entry.title) },
+    });
+  }),
+);
+
 learnRouter.get(
   '/lesson-sessions/:sessionId',
   requireAuth,
@@ -263,6 +494,7 @@ learnRouter.get(
         : null,
       challenge: entry ? publicChallenge(entry.challenge) : null,
       progress: { solved: state.index, total: state.total, hearts: stats.hearts, mistakes: state.mistakes },
+      test: state.mode === 'test' ? { skillId: state.skillId, maxMistakes: TEST_MAX_MISTAKES } : undefined,
       remaining: Math.max(0, state.queue.length - state.index),
       requeued: state.requeued,
       completed: Boolean(row.completed_at),
@@ -326,13 +558,18 @@ learnRouter.post(
     if (skipped) {
       state.skipped = (state.skipped ?? 0) + 1;
     } else if (graded.correct) {
-      state.xp += challengeXp(challenge);
-      await addXp(user.id, challengeXp(challenge), state.mode === 'review' ? 'review' : 'lesson', state.lessonId);
+      const earned =
+        state.mode === 'test' ? 0 : state.mode === 'practice' ? Math.ceil(challengeXp(challenge) / 2) : challengeXp(challenge);
+      if (earned > 0) {
+        state.xp += earned;
+        await addXp(user.id, earned, state.mode, state.mode === 'lesson' ? state.lessonId : undefined);
+      }
       await clearReview(user.id, challenge.id);
     } else {
       state.mistakes += 1;
       if (state.mode === 'lesson') await spendHeart(user.id);
-      if (!state.requeued.includes(challenge.id)) {
+      // Tests do not repeat questions; everything else brings misses back.
+      if (state.mode !== 'test' && !state.requeued.includes(challenge.id)) {
         state.requeued.push(challenge.id);
         state.queue.push(challenge.id);
       }
@@ -340,13 +577,32 @@ learnRouter.post(
 
     state.index += 1;
     let summary: Record<string, unknown> | null = null;
-    const done = state.index >= state.queue.length;
+    const testFailed = state.mode === 'test' && state.mistakes >= TEST_MAX_MISTAKES;
+    const done = testFailed || state.index >= state.queue.length;
 
     if (done) {
       let bonusXp = 0;
       const misses = state.mistakes + (state.skipped ?? 0);
-      const accuracy = state.total === 0 ? 1 : Math.max(0, (state.total - misses) / state.total);
-      if (state.mode === 'lesson') {
+      const answered = state.mode === 'test' ? Math.max(1, state.index) : state.total;
+      const accuracy = answered === 0 ? 1 : Math.max(0, (answered - misses) / answered);
+      if (state.mode === 'test') {
+        state.passed = !testFailed;
+        if (state.passed && state.skillId) {
+          const found = findSkill(content, state.skillId);
+          if (found) {
+            const cores = found.track.skills.slice(0, found.index + 1).map((entry) => entry.lessons[0]).filter(Boolean) as string[];
+            for (const lessonId of cores) {
+              await query(
+                `INSERT INTO lesson_completions (user_id, lesson_id, accuracy, xp_awarded) VALUES ($1, $2, $3, 0)
+                 ON CONFLICT (user_id, lesson_id) DO NOTHING`,
+                [user.id, lessonId, accuracy],
+              );
+            }
+            bonusXp = TEST_OUT_XP;
+            await addXp(user.id, TEST_OUT_XP, 'test-out');
+          }
+        }
+      } else if (state.mode === 'lesson') {
         const lesson = content.lessons.get(state.lessonId);
         const previous = await queryOne<{ attempts: number }>(
           'SELECT attempts FROM lesson_completions WHERE user_id = $1 AND lesson_id = $2',
@@ -371,7 +627,7 @@ learnRouter.post(
                  completed_at = now()`,
           [user.id, state.lessonId, accuracy, earned],
         );
-      } else {
+      } else if (state.mode === 'review' || state.mode === 'practice') {
         await grantHeart(user.id, 1);
       }
       const afterStreak = await recordActivity(user.id);
@@ -385,6 +641,9 @@ learnRouter.post(
         accuracy,
         mistakes: state.mistakes,
         skipped: state.skipped ?? 0,
+        mode: state.mode,
+        passed: state.mode === 'test' ? Boolean(state.passed) : undefined,
+        skillId: state.skillId,
         streak: afterStreak.streak,
         newBadges: badgeTitles(badges),
         hearts: (await getStats(user.id)).hearts,

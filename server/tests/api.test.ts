@@ -383,3 +383,160 @@ describe('streaks', () => {
     assert.equal(stats.streak, 1, 'a second activity on the same day changes nothing');
   });
 });
+
+describe('learn path, guides, practice and test out', () => {
+  async function correctAnswer(challengeId: string): Promise<unknown> {
+    const { getContent } = await import('../src/content.js');
+    const entry = (await getContent()).challenges.get(challengeId);
+    if (!entry) throw new Error(`unknown challenge ${challengeId}`);
+    const c = entry.challenge;
+    switch (c.type) {
+      case 'mcq':
+        return { optionId: c.answer };
+      case 'true-false':
+        return { value: c.answer };
+      case 'fill-blank':
+      case 'word-bank':
+        return { values: c.blanks.map((blank) => blank.answers[0]) };
+      case 'order':
+        return { order: c.answer };
+      case 'match':
+        return { pairs: Object.fromEntries(c.pairs.map((pair) => [pair.left, pair.right])) };
+      case 'bug':
+        return { lineId: c.answer.lineId, fixId: c.answer.fixId };
+      default:
+        throw new Error('coding questions are not used in tests');
+    }
+  }
+
+  type Skill = {
+    id: string;
+    unlocked: boolean;
+    learned: boolean;
+    mastered: boolean;
+    canTestOut: boolean;
+    lessons: { id: string; kind: string; unlocked: boolean }[];
+  };
+  const skillsOf = async () =>
+    (await call<{ tracks: { skills: Skill[]; totalLessons: number }[]; practiceAvailable: boolean }>('/learn')).body;
+
+  let saved = '';
+  before(async () => {
+    saved = token;
+    const created = await call<{ token: string }>('/auth/register', {
+      method: 'POST',
+      auth: false,
+      body: { email: 'pathfinder@example.com', password: 'supersecret', displayName: 'Pathfinder' },
+    });
+    token = created.body.token;
+    await call('/auth/onboarding', { method: 'POST', body: { goal: 'learn', language: 'python' } });
+  });
+  after(() => {
+    token = saved;
+  });
+
+  it('shows three lessons per skill that open one after another', async () => {
+    const learn = await skillsOf();
+    const track = learn.tracks[0]!;
+    assert.equal(track.totalLessons, track.skills.length * 3);
+    const [first, second] = track.skills;
+    assert.deepEqual(first?.lessons.map((lesson) => lesson.kind), ['core', 'practice', 'challenge']);
+    assert.deepEqual(first?.lessons.map((lesson) => lesson.unlocked), [true, false, false]);
+    assert.equal(second?.unlocked, false);
+    assert.equal(second?.canTestOut, true);
+    assert.equal(learn.practiceAvailable, false);
+
+    const early = await call('/learn/lessons/printing-2/start', { method: 'POST' });
+    assert.equal(early.status, 403, 'the practice lesson waits for the core lesson');
+  });
+
+  it('serves a tip sheet for every skill', async () => {
+    const guide = await call<{ tips: unknown[]; mistakes: unknown[]; keyIdeas: { kind: string }[] }>('/learn/skills/loops/guide');
+    assert.equal(guide.status, 200);
+    assert.ok(guide.body.tips.length >= 3);
+    assert.ok(guide.body.mistakes.length >= 2);
+    assert.equal(guide.body.keyIdeas.length, 3);
+    assert.equal((await call('/learn/skills/nope/guide')).status, 404);
+  });
+
+  it('needs a finished lesson before practice', async () => {
+    const practice = await call('/learn/practice/start', { method: 'POST', body: {} });
+    assert.equal(practice.status, 409);
+  });
+
+  it('tests out of a skill and unlocks everything before it', async () => {
+    const started = await call<{ sessionId: string; challenge: { id: string; type: string }; progress: { total: number } }>(
+      '/learn/skills/loops/test/start',
+      { method: 'POST' },
+    );
+    assert.equal(started.status, 201);
+    assert.equal(started.body.progress.total, 8);
+    let challenge: { id: string; type: string } | null = started.body.challenge;
+    type Summary = { passed?: boolean; xpEarned: number } | null;
+    type Step = { next: { id: string; type: string } | null; complete: boolean; summary: Summary };
+    let summary: Summary = null;
+    while (challenge) {
+      assert.notEqual(challenge.type, 'frq', 'tests never include coding questions');
+      const answer: { status: number; body: Step } = await call<Step>(
+        `/lesson-sessions/${started.body.sessionId}/answer`,
+        { method: 'POST', body: { challengeId: challenge.id, answer: await correctAnswer(challenge.id) } },
+      );
+      assert.equal(answer.status, 200);
+      challenge = answer.body.next;
+      if (answer.body.complete) summary = answer.body.summary;
+    }
+    assert.equal(summary?.passed, true);
+    assert.equal(summary?.xpEarned, 30);
+
+    const skills = (await skillsOf()).tracks[0]!.skills;
+    const byId = Object.fromEntries(skills.map((skill) => [skill.id, skill]));
+    for (const id of ['printing', 'variables', 'conditionals', 'loops']) assert.equal(byId[id]?.learned, true, id);
+    assert.equal(byId.loops?.mastered, false);
+    assert.equal(byId.functions?.unlocked, true);
+    const learn = await call<{ nextLesson: { lessonId: string } }>('/learn');
+    assert.equal(learn.body.nextLesson.lessonId, 'loops-2', 'up next continues from the unit jumped to');
+    assert.equal(byId.lists?.unlocked, false);
+
+    const again = await call('/learn/skills/functions/test/start', { method: 'POST' });
+    assert.equal(again.status, 409, 'open skills are started, not tested out of');
+  });
+
+  it('ends a test after three mistakes without unlocking anything or costing hearts', async () => {
+    const started = await call<{ sessionId: string; challenge: { id: string } }>('/learn/skills/classes/test/start', {
+      method: 'POST',
+    });
+    assert.equal(started.status, 201);
+    let challengeId = started.body.challenge.id;
+    type Step = { complete: boolean; hearts: number; summary: { passed?: boolean } | null; next: { id: string } | null };
+    let last: Step | null = null;
+    for (let i = 0; i < 3; i += 1) {
+      const answer: { status: number; body: Step } = await call<Step>(`/lesson-sessions/${started.body.sessionId}/answer`, {
+        method: 'POST',
+        body: { challengeId, answer: { optionId: 'zzz', value: null, values: ['zzz'], order: [], pairs: {}, lineId: 'x', fixId: 'y' } },
+      });
+      last = answer.body;
+      if (answer.body.next) challengeId = answer.body.next.id;
+    }
+    assert.equal(last?.complete, true);
+    assert.equal(last?.summary?.passed, false);
+    assert.equal(last?.hearts, 5);
+    const skills = (await skillsOf()).tracks[0]!.skills;
+    assert.equal(skills.find((skill) => skill.id === 'classes')?.unlocked, false);
+  });
+
+  it('practises finished material without costing hearts', async () => {
+    const practice = await call<{ sessionId: string; mode: string; challenge: { id: string } }>('/learn/practice/start', {
+      method: 'POST',
+      body: { skillId: 'loops' },
+    });
+    assert.equal(practice.status, 201);
+    assert.equal(practice.body.mode, 'practice');
+    const wrong = await call<{ hearts: number; result: { correct: boolean } }>(`/lesson-sessions/${practice.body.sessionId}/answer`, {
+      method: 'POST',
+      body: { challengeId: practice.body.challenge.id, answer: { optionId: 'zzz', values: ['zzz'], order: [], pairs: {} } },
+    });
+    assert.equal(wrong.body.result.correct, false);
+    assert.equal(wrong.body.hearts, 5);
+    assert.equal((await call('/learn/practice/start', { method: 'POST', body: { skillId: 'classes' } })).status, 409);
+  });
+});

@@ -1,0 +1,120 @@
+{
+  "id": "strings-2",
+  "title": "String methods",
+  "skillId": "strings",
+  "language": "python",
+  "xp": 30,
+  "intro": {
+    "title": "Strings come with handy methods",
+    "body": "upper(), lower(), strip(), replace() and split() all return new values. The original string never changes.",
+    "sample": "msg = \"  Hello World  \"\nprint(msg.strip().lower())  # hello world\nprint(\"a,b,c\".split(\",\"))   # ['a', 'b', 'c']"
+  },
+  "challenges": [
+    {
+      "id": "str2-1-mcq",
+      "type": "mcq",
+      "prompt": "What does this print?",
+      "code": "print(\"python\".upper())",
+      "options": [
+        {
+          "id": "a",
+          "text": "PYTHON"
+        },
+        {
+          "id": "b",
+          "text": "Python"
+        },
+        {
+          "id": "c",
+          "text": "python"
+        },
+        {
+          "id": "d",
+          "text": "P"
+        }
+      ],
+      "answer": "a",
+      "explanation": "upper() returns a copy with every letter in capitals."
+    },
+    {
+      "id": "str2-2-match",
+      "type": "match",
+      "prompt": "Match each call with its result.",
+      "pairs": [
+        {
+          "left": "\"hi there\".split()",
+          "right": "['hi', 'there']"
+        },
+        {
+          "left": "\"-\".join([\"a\", \"b\"])",
+          "right": "a-b"
+        },
+        {
+          "left": "\"cat\".replace(\"c\", \"b\")",
+          "right": "bat"
+        },
+        {
+          "left": "\"  x  \".strip()",
+          "right": "x"
+        }
+      ],
+      "explanation": "split breaks text apart, join glues pieces together, replace swaps text and strip trims spaces."
+    },
+    {
+      "id": "str2-3-tf",
+      "type": "true-false",
+      "prompt": "Check the claim.",
+      "statement": "Calling s.upper() changes s itself.",
+      "code": "s = \"hey\"\ns.upper()\nprint(s)",
+      "answer": false,
+      "explanation": "Strings cannot be changed. s.upper() returns a new string, so this still prints hey."
+    },
+    {
+      "id": "str2-4-bank",
+      "type": "word-bank",
+      "prompt": "Split the sentence into words.",
+      "template": "words = \"the quick fox\".{{0}}()",
+      "mode": "wordbank",
+      "bank": [
+        "split",
+        "join",
+        "strip",
+        "list"
+      ],
+      "blanks": [
+        {
+          "answers": [
+            "split"
+          ]
+        }
+      ],
+      "explanation": "split() with no argument breaks the text on spaces and gives a list of words."
+    },
+    {
+      "id": "str2-5-mcq",
+      "type": "mcq",
+      "prompt": "What does this print?",
+      "code": "print(\"banana\".count(\"an\"))",
+      "options": [
+        {
+          "id": "a",
+          "text": "1"
+        },
+        {
+          "id": "b",
+          "text": "2"
+        },
+        {
+          "id": "c",
+          "text": "3"
+        },
+        {
+          "id": "d",
+          "text": "0"
+        }
+      ],
+      "answer": "b",
+      "explanation": "\"an\" appears twice in \"banana\" without overlapping."
+    }
+  ]
+}

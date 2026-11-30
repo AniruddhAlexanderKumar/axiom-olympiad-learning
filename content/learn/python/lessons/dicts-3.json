@@ -1,0 +1,118 @@
+{
+  "id": "dicts-3",
+  "title": "Dictionary challenge",
+  "skillId": "dicts",
+  "language": "python",
+  "xp": 40,
+  "intro": {
+    "title": "Dictionaries are perfect for counting",
+    "body": "To count how often things appear, look up the current count with get and add one.",
+    "sample": "counts = {}\nfor ch in \"hello\":\n    counts[ch] = counts.get(ch, 0) + 1\nprint(counts[\"l\"])  # 2"
+  },
+  "challenges": [
+    {
+      "id": "dict3-1-mcq",
+      "type": "mcq",
+      "prompt": "What does this loop print?",
+      "code": "d = {\"a\": 1, \"b\": 2}\nfor k in d:\n    print(k)",
+      "options": [
+        {
+          "id": "a",
+          "text": "The keys"
+        },
+        {
+          "id": "b",
+          "text": "The values"
+        },
+        {
+          "id": "c",
+          "text": "(key, value) pairs"
+        },
+        {
+          "id": "d",
+          "text": "Nothing"
+        }
+      ],
+      "answer": "a",
+      "explanation": "Looping over a dictionary visits its keys, so this prints a and b."
+    },
+    {
+      "id": "dict3-2-mcq",
+      "type": "mcq",
+      "prompt": "What does this print?",
+      "code": "d = {\"a\": 3}\nd[\"a\"] += 2\nprint(d[\"a\"])",
+      "options": [
+        {
+          "id": "a",
+          "text": "5"
+        },
+        {
+          "id": "b",
+          "text": "3"
+        },
+        {
+          "id": "c",
+          "text": "2"
+        },
+        {
+          "id": "d",
+          "text": "An error"
+        }
+      ],
+      "answer": "a",
+      "explanation": "d[\"a\"] += 2 updates the stored value from 3 to 5."
+    },
+    {
+      "id": "dict3-3-tf",
+      "type": "true-false",
+      "prompt": "Check the claim.",
+      "statement": "del d[\"k\"] removes the key \"k\" and its value from d.",
+      "answer": true,
+      "explanation": "del deletes a key and its value."
+    },
+    {
+      "id": "dict3-4-bank",
+      "type": "word-bank",
+      "prompt": "Loop over keys and values together.",
+      "template": "for key, value in scores.{{0}}():\n    print(key, value)",
+      "mode": "wordbank",
+      "bank": [
+        "items",
+        "keys",
+        "values",
+        "pairs"
+      ],
+      "blanks": [
+        {
+          "answers": [
+            "items"
+          ]
+        }
+      ],
+      "explanation": "items() gives (key, value) pairs that unpack into two variables."
+    },
+    {
+      "id": "dict3-5-frq",
+      "type": "frq",
+      "prompt": "Read a line of words separated by spaces. Print the word that appears most often. If there is a tie, print the one that appears first.",
+      "starterCode": {
+        "python": "words = input().split()\n# count the words and print the most common one\n"
+      },
+      "tests": [
+        {
+          "stdin": "a b a c b a\n",
+          "expected": "a"
+        },
+        {
+          "stdin": "red blue blue red green\n",
+          "expected": "red"
+        },
+        {
+          "stdin": "zumi\n",
+          "expected": "zumi"
+        }
+      ],
+      "explanation": "Count with a dictionary, find the highest count, then print the first word in the line that has it."
+    }
+  ]
+}

@@ -1,0 +1,113 @@
+{
+  "id": "printing-3",
+  "title": "Output challenge",
+  "skillId": "printing",
+  "language": "python",
+  "xp": 40,
+  "intro": {
+    "title": "f-strings drop values straight into text",
+    "body": "Put f before the quotes and wrap any variable or expression in {braces}.",
+    "sample": "name = \"Ada\"\nage = 36\nprint(f\"{name} is {age}\")  # Ada is 36"
+  },
+  "challenges": [
+    {
+      "id": "print3-1-mcq",
+      "type": "mcq",
+      "prompt": "What does this print?",
+      "code": "x = 4\nprint(f\"{x} squared is {x * x}\")",
+      "options": [
+        {
+          "id": "a",
+          "text": "{x} squared is {x * x}"
+        },
+        {
+          "id": "b",
+          "text": "4 squared is 16"
+        },
+        {
+          "id": "c",
+          "text": "4 squared is x * x"
+        },
+        {
+          "id": "d",
+          "text": "x squared is 16"
+        }
+      ],
+      "answer": "b",
+      "explanation": "Inside an f-string, each {expression} is evaluated and replaced with its value."
+    },
+    {
+      "id": "print3-2-type",
+      "type": "fill-blank",
+      "prompt": "Type the letter that turns this into an f-string.",
+      "template": "print({{0}}\"Score: {score}\")",
+      "mode": "type",
+      "blanks": [
+        {
+          "answers": [
+            "f",
+            "F"
+          ]
+        }
+      ],
+      "explanation": "An f (or F) right before the opening quote makes it an f-string."
+    },
+    {
+      "id": "print3-3-tf",
+      "type": "true-false",
+      "prompt": "Check the claim.",
+      "statement": "This prints 5 on one line and 6 on the next.",
+      "code": "print(5, end=\"\")\nprint(6)",
+      "answer": false,
+      "explanation": "end=\"\" removes the line break, so the output is 56 on a single line."
+    },
+    {
+      "id": "print3-4-order",
+      "type": "order",
+      "prompt": "Arrange the lines so the program prints: Hi, Sam!",
+      "lines": [
+        {
+          "id": "a",
+          "text": "print(greeting)"
+        },
+        {
+          "id": "b",
+          "text": "name = \"Sam\""
+        },
+        {
+          "id": "c",
+          "text": "greeting = f\"Hi, {name}!\""
+        }
+      ],
+      "answer": [
+        "b",
+        "c",
+        "a"
+      ],
+      "explanation": "A variable must be created before it is used: set the name, build the text, then print it."
+    },
+    {
+      "id": "print3-5-frq",
+      "type": "frq",
+      "prompt": "Read a name, then print exactly: Hello, NAME! (for example, Ada becomes Hello, Ada!)",
+      "starterCode": {
+        "python": "name = input()\n# print the greeting\n"
+      },
+      "tests": [
+        {
+          "stdin": "Ada\n",
+          "expected": "Hello, Ada!"
+        },
+        {
+          "stdin": "Grace Hopper\n",
+          "expected": "Hello, Grace Hopper!"
+        },
+        {
+          "stdin": "Zumi\n",
+          "expected": "Hello, Zumi!"
+        }
+      ],
+      "explanation": "print(f\"Hello, {name}!\") builds the exact text, including the comma and exclamation mark."
+    }
+  ]
+}

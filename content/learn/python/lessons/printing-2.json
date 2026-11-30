@@ -1,0 +1,154 @@
+{
+  "id": "printing-2",
+  "title": "Format the output",
+  "skillId": "printing",
+  "language": "python",
+  "xp": 30,
+  "intro": {
+    "title": "print() can take several values and options",
+    "body": "Commas put a space between values. sep changes the separator and end changes what comes after the line.",
+    "sample": "print(\"a\", \"b\", sep=\"-\")  # a-b\nprint(\"Hi\", end=\"!\")\nprint()                   # finish the line"
+  },
+  "challenges": [
+    {
+      "id": "print2-1-mcq",
+      "type": "mcq",
+      "prompt": "What does this print?",
+      "code": "print(\"x\", \"y\", \"z\")",
+      "options": [
+        {
+          "id": "a",
+          "text": "xyz"
+        },
+        {
+          "id": "b",
+          "text": "x y z"
+        },
+        {
+          "id": "c",
+          "text": "x,y,z"
+        },
+        {
+          "id": "d",
+          "text": "('x', 'y', 'z')"
+        }
+      ],
+      "answer": "b",
+      "explanation": "Values separated by commas are printed with one space between them."
+    },
+    {
+      "id": "print2-2-mcq",
+      "type": "mcq",
+      "prompt": "What does this print?",
+      "code": "print(\"2026\", \"11\", \"30\", sep=\"/\")",
+      "options": [
+        {
+          "id": "a",
+          "text": "2026 11 30"
+        },
+        {
+          "id": "b",
+          "text": "2026/11/30"
+        },
+        {
+          "id": "c",
+          "text": "2026/11/30/"
+        },
+        {
+          "id": "d",
+          "text": "sep=/"
+        }
+      ],
+      "answer": "b",
+      "explanation": "sep replaces the space between values, so the parts are joined with slashes."
+    },
+    {
+      "id": "print2-3-tf",
+      "type": "true-false",
+      "prompt": "Check the claim.",
+      "statement": "This prints Hello and World on the same line.",
+      "code": "print(\"Hello\", end=\" \")\nprint(\"World\")",
+      "answer": true,
+      "explanation": "end=\" \" replaces the usual line break with a space, so the output is \"Hello World\" on one line."
+    },
+    {
+      "id": "print2-4-bank",
+      "type": "word-bank",
+      "prompt": "Fill in the option so the values print as a,b,c",
+      "template": "print(\"a\", \"b\", \"c\", {{0}}=\",\")",
+      "mode": "wordbank",
+      "bank": [
+        "sep",
+        "end",
+        "join",
+        "split"
+      ],
+      "blanks": [
+        {
+          "answers": [
+            "sep"
+          ]
+        }
+      ],
+      "explanation": "sep sets the text placed between values."
+    },
+    {
+      "id": "print2-5-match",
+      "type": "match",
+      "prompt": "Match each line with what it prints.",
+      "pairs": [
+        {
+          "left": "print(3 + 4)",
+          "right": "7"
+        },
+        {
+          "left": "print(\"3\" + \"4\")",
+          "right": "34"
+        },
+        {
+          "left": "print(\"ha\" * 3)",
+          "right": "hahaha"
+        },
+        {
+          "left": "print(3, 4)",
+          "right": "3 4"
+        }
+      ],
+      "explanation": "Numbers add, strings join, * repeats a string, and commas add a space."
+    },
+    {
+      "id": "print2-6-bug",
+      "type": "bug",
+      "prompt": "This should print Total: 5 but crashes. Tap the broken line, then pick the fix.",
+      "lines": [
+        {
+          "id": "l1",
+          "text": "total = 5"
+        },
+        {
+          "id": "l2",
+          "text": "print(\"Total: \" + total)"
+        }
+      ],
+      "fixes": [
+        {
+          "id": "f1",
+          "text": "print(\"Total:\", total)"
+        },
+        {
+          "id": "f2",
+          "text": "print(\"Total: \" - total)"
+        },
+        {
+          "id": "f3",
+          "text": "print(Total: total)"
+        }
+      ],
+      "answer": {
+        "lineId": "l2",
+        "fixId": "f1"
+      },
+      "explanation": "You cannot add a string and a number. Passing them as separate values prints Total: 5."
+    }
+  ]
+}

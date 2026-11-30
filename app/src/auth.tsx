@@ -1,5 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import { api, setToken as setApiToken } from './api';
+import { api, markSessionRestored, setToken as setApiToken } from './api';
 import { readToken, saveToken } from './storage';
 import type { User } from './types';
 
@@ -22,12 +22,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     let cancelled = false;
     (async () => {
-      const stored = await readToken();
+      const stored = await readToken().catch(() => null);
       if (!stored) {
+        markSessionRestored();
         if (!cancelled) setLoading(false);
         return;
       }
       setApiToken(stored);
+      markSessionRestored();
       try {
         const payload = await api.get<{ user: User }>('/auth/me');
         if (!cancelled) setUser(payload.user);

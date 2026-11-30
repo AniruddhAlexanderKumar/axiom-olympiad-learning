@@ -28,6 +28,17 @@ export function setToken(value: string | null): void {
   token = value;
 }
 
+// Screens can mount (e.g. after a refresh on /learn) before the saved session
+// is restored. Requests wait until the AuthProvider has looked for a token.
+let markReady: () => void = () => undefined;
+const sessionRestored = new Promise<void>((resolve) => {
+  markReady = resolve;
+});
+
+export function markSessionRestored(): void {
+  markReady();
+}
+
 export class ApiError extends Error {
   status: number;
   details?: unknown;
@@ -40,6 +51,7 @@ export class ApiError extends Error {
 }
 
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
+  if (!path.startsWith('/auth/')) await sessionRestored;
   const headers: Record<string, string> = {
     'content-type': 'application/json',
     ...(init.headers as Record<string, string> | undefined),

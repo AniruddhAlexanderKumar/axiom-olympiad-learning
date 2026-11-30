@@ -1,0 +1,137 @@
+{
+  "id": "dicts-2",
+  "title": "Working with dictionaries",
+  "skillId": "dicts",
+  "language": "python",
+  "xp": 30,
+  "intro": {
+    "title": "Loop over keys, values or both",
+    "body": "d.keys(), d.values() and d.items() let you walk through a dictionary. d.get(key, default) avoids a KeyError when a key is missing.",
+    "sample": "ages = {\"ana\": 12, \"ben\": 14}\nfor name, age in ages.items():\n    print(name, age)\nprint(ages.get(\"cy\", 0))  # 0"
+  },
+  "challenges": [
+    {
+      "id": "dict2-1-mcq",
+      "type": "mcq",
+      "prompt": "What does this print?",
+      "code": "d = {\"a\": 1, \"b\": 2}\nd[\"c\"] = 3\nprint(len(d))",
+      "options": [
+        {
+          "id": "a",
+          "text": "2"
+        },
+        {
+          "id": "b",
+          "text": "3"
+        },
+        {
+          "id": "c",
+          "text": "4"
+        },
+        {
+          "id": "d",
+          "text": "An error"
+        }
+      ],
+      "answer": "b",
+      "explanation": "Assigning to a new key adds it, so the dictionary now has a, b and c."
+    },
+    {
+      "id": "dict2-2-mcq",
+      "type": "mcq",
+      "prompt": "What does this print?",
+      "code": "d = {\"x\": 5}\nprint(d.get(\"y\", 0))",
+      "options": [
+        {
+          "id": "a",
+          "text": "0"
+        },
+        {
+          "id": "b",
+          "text": "None"
+        },
+        {
+          "id": "c",
+          "text": "5"
+        },
+        {
+          "id": "d",
+          "text": "KeyError"
+        }
+      ],
+      "answer": "a",
+      "explanation": "get returns the default (0) when the key is missing."
+    },
+    {
+      "id": "dict2-3-tf",
+      "type": "true-false",
+      "prompt": "Check the claim.",
+      "statement": "Dictionary keys are unique.",
+      "code": "d = {\"a\": 1, \"a\": 2}\nprint(d)",
+      "answer": true,
+      "explanation": "A repeated key keeps only its last value, so this prints {'a': 2}."
+    },
+    {
+      "id": "dict2-4-match",
+      "type": "match",
+      "prompt": "Match each expression with what it gives you.",
+      "pairs": [
+        {
+          "left": "d.keys()",
+          "right": "the keys"
+        },
+        {
+          "left": "d.values()",
+          "right": "the values"
+        },
+        {
+          "left": "d.items()",
+          "right": "(key, value) pairs"
+        },
+        {
+          "left": "\"k\" in d",
+          "right": "whether the key exists"
+        }
+      ],
+      "explanation": "keys, values and items give views of the dictionary, and in checks the keys."
+    },
+    {
+      "id": "dict2-5-bug",
+      "type": "bug",
+      "prompt": "This should count each fruit but crashes with a KeyError. Fix it.",
+      "lines": [
+        {
+          "id": "l1",
+          "text": "counts = {}"
+        },
+        {
+          "id": "l2",
+          "text": "for f in [\"apple\", \"pear\", \"apple\"]:"
+        },
+        {
+          "id": "l3",
+          "text": "    counts[f] += 1"
+        }
+      ],
+      "fixes": [
+        {
+          "id": "f1",
+          "text": "    counts[f] = counts.get(f, 0) + 1"
+        },
+        {
+          "id": "f2",
+          "text": "    counts[f] = 1"
+        },
+        {
+          "id": "f3",
+          "text": "    counts.f += 1"
+        }
+      ],
+      "answer": {
+        "lineId": "l3",
+        "fixId": "f1"
+      },
+      "explanation": "The first time a fruit appears it is not in counts yet. get(f, 0) starts it at 0."
+    }
+  ]
+}

@@ -1,0 +1,114 @@
+{
+  "id": "classes-2",
+  "title": "Methods and attributes",
+  "skillId": "classes",
+  "language": "python",
+  "xp": 30,
+  "intro": {
+    "title": "Methods are functions that belong to an object",
+    "body": "Every method takes self first: the object it was called on. Attributes stored on self stay with that object.",
+    "sample": "class Counter:\n    def __init__(self):\n        self.count = 0\n\n    def tick(self):\n        self.count += 1\n\nc = Counter()\nc.tick()\nprint(c.count)  # 1"
+  },
+  "challenges": [
+    {
+      "id": "class2-1-mcq",
+      "type": "mcq",
+      "prompt": "What does this print?",
+      "code": "class Dog:\n    def __init__(self, name):\n        self.name = name\n\nd = Dog(\"Rex\")\nprint(d.name)",
+      "options": [
+        {
+          "id": "a",
+          "text": "Rex"
+        },
+        {
+          "id": "b",
+          "text": "name"
+        },
+        {
+          "id": "c",
+          "text": "Dog"
+        },
+        {
+          "id": "d",
+          "text": "An error"
+        }
+      ],
+      "answer": "a",
+      "explanation": "__init__ stores the name on self, so d.name is Rex."
+    },
+    {
+      "id": "class2-2-mcq",
+      "type": "mcq",
+      "prompt": "What does this print?",
+      "code": "class Counter:\n    def __init__(self):\n        self.count = 0\n\n    def tick(self):\n        self.count += 1\n\nc = Counter()\nc.tick()\nc.tick()\nprint(c.count)",
+      "options": [
+        {
+          "id": "a",
+          "text": "0"
+        },
+        {
+          "id": "b",
+          "text": "1"
+        },
+        {
+          "id": "c",
+          "text": "2"
+        },
+        {
+          "id": "d",
+          "text": "An error"
+        }
+      ],
+      "answer": "c",
+      "explanation": "count starts at 0 and each tick() adds 1."
+    },
+    {
+      "id": "class2-3-tf",
+      "type": "true-false",
+      "prompt": "Check the claim.",
+      "statement": "Objects made from the same class share their attribute values.",
+      "code": "class Counter:\n    def __init__(self):\n        self.count = 0\n\n    def tick(self):\n        self.count += 1\n\na = Counter()\nb = Counter()\na.tick()\nprint(b.count)",
+      "answer": false,
+      "explanation": "Each object has its own self.count, so b.count is still 0 after a.tick()."
+    },
+    {
+      "id": "class2-4-type",
+      "type": "fill-blank",
+      "prompt": "Type the name every method uses for its own object.",
+      "template": "def tick({{0}}):\n    self.count += 1",
+      "mode": "type",
+      "blanks": [
+        {
+          "answers": [
+            "self"
+          ]
+        }
+      ],
+      "explanation": "By convention the first parameter of a method is called self."
+    },
+    {
+      "id": "class2-5-match",
+      "type": "match",
+      "prompt": "Match each piece with what it does.",
+      "pairs": [
+        {
+          "left": "__init__",
+          "right": "runs when an object is created"
+        },
+        {
+          "left": "self",
+          "right": "the object a method was called on"
+        },
+        {
+          "left": "class",
+          "right": "defines a new type"
+        },
+        {
+          "left": "obj.attr",
+          "right": "reads an attribute"
+        }
+      ],
+      "explanation": "These are the building blocks of every class."
+    }
+  ]
+}

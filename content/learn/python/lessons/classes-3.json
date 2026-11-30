@@ -1,0 +1,139 @@
+{
+  "id": "classes-3",
+  "title": "Class challenge",
+  "skillId": "classes",
+  "language": "python",
+  "xp": 40,
+  "intro": {
+    "title": "Inheritance reuses another class",
+    "body": "class Child(Parent) gets every method of Parent. Define a method with the same name to override it.",
+    "sample": "class Animal:\n    def speak(self):\n        return \"...\"\n\nclass Cat(Animal):\n    def speak(self):\n        return \"Meow\"\n\nprint(Cat().speak())  # Meow"
+  },
+  "challenges": [
+    {
+      "id": "class3-1-mcq",
+      "type": "mcq",
+      "prompt": "What does this print?",
+      "code": "class A:\n    def hi(self):\n        return \"A\"\n\nclass B(A):\n    pass\n\nprint(B().hi())",
+      "options": [
+        {
+          "id": "a",
+          "text": "A"
+        },
+        {
+          "id": "b",
+          "text": "B"
+        },
+        {
+          "id": "c",
+          "text": "None"
+        },
+        {
+          "id": "d",
+          "text": "An error"
+        }
+      ],
+      "answer": "a",
+      "explanation": "B inherits hi() from A without changing it."
+    },
+    {
+      "id": "class3-2-mcq",
+      "type": "mcq",
+      "prompt": "What does this print?",
+      "code": "class P:\n    def __init__(self, x):\n        self.x = x\n\n    def __str__(self):\n        return f\"P({self.x})\"\n\nprint(P(3))",
+      "options": [
+        {
+          "id": "a",
+          "text": "P(3)"
+        },
+        {
+          "id": "b",
+          "text": "3"
+        },
+        {
+          "id": "c",
+          "text": "<P object>"
+        },
+        {
+          "id": "d",
+          "text": "An error"
+        }
+      ],
+      "answer": "a",
+      "explanation": "print uses __str__ to turn the object into text."
+    },
+    {
+      "id": "class3-3-tf",
+      "type": "true-false",
+      "prompt": "Check the claim.",
+      "statement": "A child class can override a method from its parent.",
+      "answer": true,
+      "explanation": "Defining a method with the same name in the child replaces the parent's version for child objects."
+    },
+    {
+      "id": "class3-4-bug",
+      "type": "bug",
+      "prompt": "This should print 10 but crashes with a TypeError. Fix it.",
+      "lines": [
+        {
+          "id": "l1",
+          "text": "class Box:"
+        },
+        {
+          "id": "l2",
+          "text": "    def __init__(size):"
+        },
+        {
+          "id": "l3",
+          "text": "        self.size = size"
+        },
+        {
+          "id": "l4",
+          "text": "print(Box(10).size)"
+        }
+      ],
+      "fixes": [
+        {
+          "id": "f1",
+          "text": "    def __init__(self, size):"
+        },
+        {
+          "id": "f2",
+          "text": "    def init(self, size):"
+        },
+        {
+          "id": "f3",
+          "text": "    def __init__(self):"
+        }
+      ],
+      "answer": {
+        "lineId": "l2",
+        "fixId": "f1"
+      },
+      "explanation": "Every method needs self as its first parameter, and __init__ needs size as well."
+    },
+    {
+      "id": "class3-5-frq",
+      "type": "frq",
+      "prompt": "Finish the Rectangle class: area() returns width × height and perimeter() returns 2 × (width + height). The program reads the width and height and prints both.",
+      "starterCode": {
+        "python": "class Rectangle:\n    def __init__(self, width, height):\n        self.width = width\n        self.height = height\n\n    def area(self):\n        pass  # return the area\n\n    def perimeter(self):\n        pass  # return the perimeter\n\n\nw, h = map(int, input().split())\nr = Rectangle(w, h)\nprint(r.area())\nprint(r.perimeter())\n"
+      },
+      "tests": [
+        {
+          "stdin": "3 4\n",
+          "expected": "12\n14"
+        },
+        {
+          "stdin": "1 1\n",
+          "expected": "1\n4"
+        },
+        {
+          "stdin": "10 2\n",
+          "expected": "20\n24"
+        }
+      ],
+      "explanation": "Use self.width and self.height inside each method and return the result."
+    }
+  ]
+}

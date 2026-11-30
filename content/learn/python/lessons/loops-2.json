@@ -1,0 +1,130 @@
+{
+  "id": "loops-2",
+  "title": "Loop patterns",
+  "skillId": "loops",
+  "language": "python",
+  "xp": 30,
+  "intro": {
+    "title": "Loops can walk over any sequence",
+    "body": "for item in a list or string visits each element. range(start, stop, step) controls where counting begins, where it stops and how far it jumps.",
+    "sample": "for ch in \"hey\":\n    print(ch)\nfor i in range(10, 0, -3):\n    print(i)  # 10 7 4 1"
+  },
+  "challenges": [
+    {
+      "id": "loop2-1-mcq",
+      "type": "mcq",
+      "prompt": "How many numbers does range(2, 10, 2) produce?",
+      "options": [
+        {
+          "id": "a",
+          "text": "4"
+        },
+        {
+          "id": "b",
+          "text": "5"
+        },
+        {
+          "id": "c",
+          "text": "8"
+        },
+        {
+          "id": "d",
+          "text": "10"
+        }
+      ],
+      "answer": "a",
+      "explanation": "It gives 2, 4, 6 and 8. The stop value 10 is never included."
+    },
+    {
+      "id": "loop2-2-mcq",
+      "type": "mcq",
+      "prompt": "What does this print?",
+      "code": "count = 0\nfor ch in \"banana\":\n    if ch == \"a\":\n        count += 1\nprint(count)",
+      "options": [
+        {
+          "id": "a",
+          "text": "2"
+        },
+        {
+          "id": "b",
+          "text": "3"
+        },
+        {
+          "id": "c",
+          "text": "6"
+        },
+        {
+          "id": "d",
+          "text": "1"
+        }
+      ],
+      "answer": "b",
+      "explanation": "The loop visits each letter, and \"banana\" has three a characters."
+    },
+    {
+      "id": "loop2-3-tf",
+      "type": "true-false",
+      "prompt": "Check the claim.",
+      "statement": "break exits the loop straight away.",
+      "code": "for i in range(10):\n    if i == 3:\n        break\n    print(i)",
+      "answer": true,
+      "explanation": "When i reaches 3 the loop stops, so only 0, 1 and 2 print."
+    },
+    {
+      "id": "loop2-4-bank",
+      "type": "word-bank",
+      "prompt": "Count down from 5 to 1.",
+      "template": "for i in range({{0}}, {{1}}, {{2}}):\n    print(i)",
+      "mode": "wordbank",
+      "bank": [
+        "5",
+        "0",
+        "-1",
+        "1",
+        "6"
+      ],
+      "blanks": [
+        {
+          "answers": [
+            "5"
+          ]
+        },
+        {
+          "answers": [
+            "0"
+          ]
+        },
+        {
+          "answers": [
+            "-1"
+          ]
+        }
+      ],
+      "explanation": "range(5, 0, -1) starts at 5, steps down by 1 and stops before 0."
+    },
+    {
+      "id": "loop2-5-match",
+      "type": "match",
+      "prompt": "Match each range with the numbers it gives.",
+      "pairs": [
+        {
+          "left": "range(3)",
+          "right": "0, 1, 2"
+        },
+        {
+          "left": "range(1, 4)",
+          "right": "1, 2, 3"
+        },
+        {
+          "left": "range(0, 7, 3)",
+          "right": "0, 3, 6"
+        },
+        {
+          "left": "range(3, 0, -1)",
+          "right": "3, 2, 1"
+        }
+      ],
+      "explanation": "range starts at start (default 0), stops before stop, and moves by step."
+    }
+  ]
+}

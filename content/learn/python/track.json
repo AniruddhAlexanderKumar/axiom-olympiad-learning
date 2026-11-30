@@ -5,14 +5,311 @@
   "description": "Start from your first print() and finish writing classes.",
   "available": true,
   "skills": [
-    { "id": "printing", "title": "Printing and output", "summary": "Make the computer say things.", "lessons": ["printing-1"] },
-    { "id": "variables", "title": "Variables and data types", "summary": "Store numbers, text and true/false values.", "lessons": ["variables-1"] },
-    { "id": "conditionals", "title": "Conditionals", "summary": "Let your program make decisions.", "lessons": ["conditionals-1"] },
-    { "id": "loops", "title": "Loops", "summary": "Repeat work without repeating yourself.", "lessons": ["loops-1"] },
-    { "id": "functions", "title": "Functions", "summary": "Bundle logic into reusable pieces.", "lessons": ["functions-1"] },
-    { "id": "lists", "title": "Lists", "summary": "Keep many values in one place.", "lessons": ["lists-1"] },
-    { "id": "strings", "title": "Strings", "summary": "Slice, join and change text.", "lessons": ["strings-1"] },
-    { "id": "dicts", "title": "Dictionaries", "summary": "Look values up by key.", "lessons": ["dicts-1"] },
-    { "id": "classes", "title": "Classes and objects", "summary": "Model things that have state and behaviour.", "lessons": ["classes-1"] }
+    {
+      "id": "printing",
+      "title": "Printing and output",
+      "summary": "Make the computer say things.",
+      "lessons": [
+        "printing-1",
+        "printing-2",
+        "printing-3"
+      ],
+      "guide": {
+        "tips": [
+          {
+            "title": "Text needs quotes",
+            "body": "Words go inside quotes. Numbers and variables do not.",
+            "code": "print(\"Hello\")\nprint(42)"
+          },
+          {
+            "title": "Commas add spaces",
+            "body": "print(a, b) prints both values with a space between them. sep and end change that.",
+            "code": "print(\"a\", \"b\")          # a b\nprint(\"a\", \"b\", sep=\"\")  # ab"
+          },
+          {
+            "title": "f-strings mix text and values",
+            "body": "Put f before the quotes and put values in {braces}.",
+            "code": "score = 9\nprint(f\"Score: {score}\")"
+          }
+        ],
+        "mistakes": [
+          "Forgetting the closing quote or bracket.",
+          "Adding text and a number with + (\"Age: \" + 5) — use a comma or an f-string.",
+          "Typing Print with a capital P. Python is case-sensitive."
+        ]
+      }
+    },
+    {
+      "id": "variables",
+      "title": "Variables and data types",
+      "summary": "Store numbers, text and true/false values.",
+      "lessons": [
+        "variables-1",
+        "variables-2",
+        "variables-3"
+      ],
+      "guide": {
+        "tips": [
+          {
+            "title": "= stores a value",
+            "body": "The name goes on the left and the value on the right. You can change it later.",
+            "code": "lives = 3\nlives = lives - 1"
+          },
+          {
+            "title": "Four basic types",
+            "body": "int (5), float (2.5), str (\"hi\") and bool (True). type(x) tells you which one you have.",
+            "code": "print(type(2.5))  # <class 'float'>"
+          },
+          {
+            "title": "input() always gives text",
+            "body": "Convert it with int() or float() before doing maths.",
+            "code": "age = int(input())\nprint(age + 1)"
+          }
+        ],
+        "mistakes": [
+          "Using a variable before giving it a value.",
+          "Forgetting that / always gives a float (7 / 2 is 3.5). Use // for whole-number division.",
+          "Putting hyphens or spaces in names. Use snake_case."
+        ]
+      }
+    },
+    {
+      "id": "conditionals",
+      "title": "Conditionals",
+      "summary": "Let your program make decisions.",
+      "lessons": [
+        "conditionals-1",
+        "conditionals-2",
+        "conditionals-3"
+      ],
+      "guide": {
+        "tips": [
+          {
+            "title": "if, elif, else",
+            "body": "Python runs the first branch whose condition is True and skips the rest.",
+            "code": "if n > 0:\n    print(\"positive\")\nelif n == 0:\n    print(\"zero\")\nelse:\n    print(\"negative\")"
+          },
+          {
+            "title": "Compare with ==",
+            "body": "== asks whether two things are equal. A single = stores a value.",
+            "code": "if answer == 42:\n    print(\"correct\")"
+          },
+          {
+            "title": "Combine with and / or / not",
+            "body": "and needs both sides, or needs one, and not flips True and False.",
+            "code": "if age >= 13 and age < 20:\n    print(\"teen\")"
+          }
+        ],
+        "mistakes": [
+          "Forgetting the colon at the end of the if line.",
+          "Not indenting the code inside a branch.",
+          "Putting a broad check (score >= 60) before a narrow one (score >= 90)."
+        ]
+      }
+    },
+    {
+      "id": "loops",
+      "title": "Loops",
+      "summary": "Repeat work without repeating yourself.",
+      "lessons": [
+        "loops-1",
+        "loops-2",
+        "loops-3"
+      ],
+      "guide": {
+        "tips": [
+          {
+            "title": "for repeats over a sequence",
+            "body": "range(n) counts from 0 to n-1. You can also loop straight over a list or string.",
+            "code": "for i in range(3):\n    print(i)  # 0 1 2"
+          },
+          {
+            "title": "while repeats until the condition is False",
+            "body": "Make sure something inside the loop changes the condition.",
+            "code": "n = 3\nwhile n > 0:\n    print(n)\n    n -= 1"
+          },
+          {
+            "title": "break and continue",
+            "body": "break leaves the loop. continue jumps to the next pass.",
+            "code": "for x in nums:\n    if x < 0:\n        break"
+          }
+        ],
+        "mistakes": [
+          "Off-by-one errors: range(1, 5) stops at 4.",
+          "A while loop whose variable never changes runs forever.",
+          "Resetting a running total inside the loop instead of before it."
+        ]
+      }
+    },
+    {
+      "id": "functions",
+      "title": "Functions",
+      "summary": "Bundle logic into reusable pieces.",
+      "lessons": [
+        "functions-1",
+        "functions-2",
+        "functions-3"
+      ],
+      "guide": {
+        "tips": [
+          {
+            "title": "def creates a function",
+            "body": "Give it a name and parameters, indent the body, then call it with brackets.",
+            "code": "def area(w, h):\n    return w * h\n\nprint(area(3, 4))"
+          },
+          {
+            "title": "return is not print",
+            "body": "return sends a value back so you can store or reuse it. print only shows it.",
+            "code": "total = area(3, 4) + 1"
+          },
+          {
+            "title": "Default parameters",
+            "body": "Give a parameter a default so callers can leave it out.",
+            "code": "def greet(name=\"friend\"):\n    return f\"Hi, {name}\""
+          }
+        ],
+        "mistakes": [
+          "Printing inside a function when you meant to return.",
+          "Defining a function but never calling it.",
+          "Expecting a variable created inside a function to exist outside it."
+        ]
+      }
+    },
+    {
+      "id": "lists",
+      "title": "Lists",
+      "summary": "Keep many values in one place.",
+      "lessons": [
+        "lists-1",
+        "lists-2",
+        "lists-3"
+      ],
+      "guide": {
+        "tips": [
+          {
+            "title": "Indexes start at 0",
+            "body": "nums[0] is the first item and nums[-1] is the last.",
+            "code": "nums = [4, 8, 15]\nprint(nums[0], nums[-1])  # 4 15"
+          },
+          {
+            "title": "Change lists with methods",
+            "body": "append adds, pop removes, sort orders in place and len counts.",
+            "code": "nums.append(16)\nnums.sort()"
+          },
+          {
+            "title": "Slices and comprehensions",
+            "body": "nums[a:b] copies part of a list, and [x * 2 for x in nums] builds a new one.",
+            "code": "evens = [x for x in nums if x % 2 == 0]"
+          }
+        ],
+        "mistakes": [
+          "Using an index equal to len(nums), which is one past the end.",
+          "Writing result = nums.sort(): sort returns None.",
+          "Thinking b = a copies a list. Use a.copy()."
+        ]
+      }
+    },
+    {
+      "id": "strings",
+      "title": "Strings",
+      "summary": "Slice, join and change text.",
+      "lessons": [
+        "strings-1",
+        "strings-2",
+        "strings-3"
+      ],
+      "guide": {
+        "tips": [
+          {
+            "title": "Strings are sequences",
+            "body": "Index and slice them like lists: s[0], s[-1], s[1:4], s[::-1].",
+            "code": "word = \"python\"\nprint(word[:2])  # py"
+          },
+          {
+            "title": "Methods return new strings",
+            "body": "upper, lower, strip and replace never change the original, so store the result.",
+            "code": "name = name.strip().title()"
+          },
+          {
+            "title": "split and join",
+            "body": "split turns text into a list of words, and join glues a list back together.",
+            "code": "parts = \"a,b\".split(\",\")\nprint(\"-\".join(parts))  # a-b"
+          }
+        ],
+        "mistakes": [
+          "Calling s.upper() without storing the result.",
+          "Comparing \"Yes\" with \"yes\": case matters, so lower-case both first.",
+          "Trying to change one letter with s[0] = \"X\". Build a new string instead."
+        ]
+      }
+    },
+    {
+      "id": "dicts",
+      "title": "Dictionaries",
+      "summary": "Look values up by key.",
+      "lessons": [
+        "dicts-1",
+        "dicts-2",
+        "dicts-3"
+      ],
+      "guide": {
+        "tips": [
+          {
+            "title": "Keys map to values",
+            "body": "Look values up by key instead of by position.",
+            "code": "ages = {\"ana\": 12}\nprint(ages[\"ana\"])"
+          },
+          {
+            "title": "Add, update and check",
+            "body": "d[k] = v adds or updates a key, and k in d checks whether it exists.",
+            "code": "ages[\"ben\"] = 14\nif \"ben\" in ages:\n    print(\"found\")"
+          },
+          {
+            "title": "get and items",
+            "body": "d.get(k, default) avoids errors, and d.items() loops over pairs.",
+            "code": "for name, age in ages.items():\n    print(name, age)"
+          }
+        ],
+        "mistakes": [
+          "Reading a missing key with d[k], which raises a KeyError.",
+          "Expecting dictionary keys to be sorted.",
+          "Using a list as a key. Keys must be unchangeable, such as strings, numbers or tuples."
+        ]
+      }
+    },
+    {
+      "id": "classes",
+      "title": "Classes and objects",
+      "summary": "Model things that have state and behaviour.",
+      "lessons": [
+        "classes-1",
+        "classes-2",
+        "classes-3"
+      ],
+      "guide": {
+        "tips": [
+          {
+            "title": "A class is a blueprint",
+            "body": "__init__ sets up each new object's attributes on self.",
+            "code": "class Pet:\n    def __init__(self, name):\n        self.name = name"
+          },
+          {
+            "title": "Methods take self",
+            "body": "self is the object the method was called on, so methods can read and change its attributes.",
+            "code": "    def rename(self, new):\n        self.name = new"
+          },
+          {
+            "title": "Inheritance",
+            "body": "class Dog(Pet) gets all of Pet's methods, and you can override any of them.",
+            "code": "class Dog(Pet):\n    def speak(self):\n        return \"Woof\""
+          }
+        ],
+        "mistakes": [
+          "Leaving out self in a method definition.",
+          "Writing name = name instead of self.name = name in __init__.",
+          "Calling the class without brackets (Pet instead of Pet())."
+        ]
+      }
+    }
   ]
 }

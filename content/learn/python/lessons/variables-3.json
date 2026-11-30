@@ -1,0 +1,123 @@
+{
+  "id": "variables-3",
+  "title": "Variable challenge",
+  "skillId": "variables",
+  "language": "python",
+  "xp": 40,
+  "intro": {
+    "title": "Variables can be updated and swapped",
+    "body": "x += 1 is shorthand for x = x + 1. Python can swap two values in one line with a, b = b, a.",
+    "sample": "a, b = 1, 2\na, b = b, a\nprint(a, b)  # 2 1"
+  },
+  "challenges": [
+    {
+      "id": "var3-1-mcq",
+      "type": "mcq",
+      "prompt": "What does this print?",
+      "code": "x = 5\nx += 3\nx *= 2\nprint(x)",
+      "options": [
+        {
+          "id": "a",
+          "text": "16"
+        },
+        {
+          "id": "b",
+          "text": "13"
+        },
+        {
+          "id": "c",
+          "text": "11"
+        },
+        {
+          "id": "d",
+          "text": "10"
+        }
+      ],
+      "answer": "a",
+      "explanation": "x becomes 8 after += 3, then 16 after *= 2."
+    },
+    {
+      "id": "var3-2-mcq",
+      "type": "mcq",
+      "prompt": "What does this print?",
+      "code": "a = 1\nb = 2\na = b\nb = a\nprint(a, b)",
+      "options": [
+        {
+          "id": "a",
+          "text": "2 1"
+        },
+        {
+          "id": "b",
+          "text": "2 2"
+        },
+        {
+          "id": "c",
+          "text": "1 1"
+        },
+        {
+          "id": "d",
+          "text": "1 2"
+        }
+      ],
+      "answer": "b",
+      "explanation": "a = b makes a equal 2, then b = a copies that 2 back. The old 1 is lost; use a, b = b, a to swap."
+    },
+    {
+      "id": "var3-3-bank",
+      "type": "word-bank",
+      "prompt": "Swap a and b in one line.",
+      "template": "a, b = {{0}}, {{1}}",
+      "mode": "wordbank",
+      "bank": [
+        "b",
+        "a",
+        "a + b",
+        "0"
+      ],
+      "blanks": [
+        {
+          "answers": [
+            "b"
+          ]
+        },
+        {
+          "answers": [
+            "a"
+          ]
+        }
+      ],
+      "explanation": "The right side is worked out first, so a, b = b, a swaps the two values."
+    },
+    {
+      "id": "var3-4-tf",
+      "type": "true-false",
+      "prompt": "Check the claim.",
+      "statement": "my-score is a valid variable name.",
+      "answer": false,
+      "explanation": "The hyphen means minus, so Python reads my - score. Use my_score instead."
+    },
+    {
+      "id": "var3-5-frq",
+      "type": "frq",
+      "prompt": "Read two integers on separate lines. Print their sum on the first line and their product on the second.",
+      "starterCode": {
+        "python": "a = int(input())\nb = int(input())\n# print the sum, then the product\n"
+      },
+      "tests": [
+        {
+          "stdin": "3\n4\n",
+          "expected": "7\n12"
+        },
+        {
+          "stdin": "10\n-2\n",
+          "expected": "8\n-20"
+        },
+        {
+          "stdin": "0\n9\n",
+          "expected": "9\n0"
+        }
+      ],
+      "explanation": "Convert both inputs with int(), then print(a + b) and print(a * b)."
+    }
+  ]
+}

@@ -1,0 +1,112 @@
+{
+  "id": "strings-3",
+  "title": "String challenge",
+  "skillId": "strings",
+  "language": "python",
+  "xp": 40,
+  "intro": {
+    "title": "Slicing works on strings too",
+    "body": "s[::-1] reverses a string, s[:3] takes the first three characters, and len(s) counts them.",
+    "sample": "word = \"level\"\nprint(word[::-1])          # level\nprint(word == word[::-1])  # True"
+  },
+  "challenges": [
+    {
+      "id": "str3-1-mcq",
+      "type": "mcq",
+      "prompt": "What does this print?",
+      "code": "s = \"abcdef\"\nprint(s[1:4])",
+      "options": [
+        {
+          "id": "a",
+          "text": "bcd"
+        },
+        {
+          "id": "b",
+          "text": "abc"
+        },
+        {
+          "id": "c",
+          "text": "bcde"
+        },
+        {
+          "id": "d",
+          "text": "cde"
+        }
+      ],
+      "answer": "a",
+      "explanation": "s[1:4] takes the characters at indexes 1, 2 and 3."
+    },
+    {
+      "id": "str3-2-mcq",
+      "type": "mcq",
+      "prompt": "What does this print?",
+      "code": "print(\"Zumi\"[::-1])",
+      "options": [
+        {
+          "id": "a",
+          "text": "imuZ"
+        },
+        {
+          "id": "b",
+          "text": "Zumi"
+        },
+        {
+          "id": "c",
+          "text": "imuz"
+        },
+        {
+          "id": "d",
+          "text": "An error"
+        }
+      ],
+      "answer": "a",
+      "explanation": "A step of -1 walks backwards through the string, keeping each letter's case."
+    },
+    {
+      "id": "str3-3-tf",
+      "type": "true-false",
+      "prompt": "Check the claim.",
+      "statement": "\"apple\" < \"banana\" is True.",
+      "answer": true,
+      "explanation": "Strings compare alphabetically, letter by letter, and a comes before b."
+    },
+    {
+      "id": "str3-4-type",
+      "type": "fill-blank",
+      "prompt": "Type the function that counts the characters.",
+      "template": "print({{0}}(\"hello\"))  # 5",
+      "mode": "type",
+      "blanks": [
+        {
+          "answers": [
+            "len"
+          ]
+        }
+      ],
+      "explanation": "len() gives the number of characters in a string."
+    },
+    {
+      "id": "str3-5-frq",
+      "type": "frq",
+      "prompt": "Read a word. Print yes if it reads the same backwards (a palindrome), otherwise print no. Ignore upper and lower case.",
+      "starterCode": {
+        "python": "word = input()\n# print yes or no\n"
+      },
+      "tests": [
+        {
+          "stdin": "Racecar\n",
+          "expected": "yes"
+        },
+        {
+          "stdin": "zumi\n",
+          "expected": "no"
+        },
+        {
+          "stdin": "a\n",
+          "expected": "yes"
+        }
+      ],
+      "explanation": "Lower-case the word first, then compare it with word[::-1]."
+    }
+  ]
+}

@@ -1,0 +1,123 @@
+{
+  "id": "functions-3",
+  "title": "Function challenge",
+  "skillId": "functions",
+  "language": "python",
+  "xp": 40,
+  "intro": {
+    "title": "Variables inside a function are local",
+    "body": "A name you assign inside a function only exists while it runs. Pass values in as parameters and send results out with return.",
+    "sample": "def add(a, b):\n    total = a + b\n    return total\n\nprint(add(2, 3))  # 5"
+  },
+  "challenges": [
+    {
+      "id": "fn3-1-mcq",
+      "type": "mcq",
+      "prompt": "What does this print?",
+      "code": "def f(a, b=10):\n    return a + b\n\nprint(f(1), f(1, 2))",
+      "options": [
+        {
+          "id": "a",
+          "text": "11 3"
+        },
+        {
+          "id": "b",
+          "text": "11 12"
+        },
+        {
+          "id": "c",
+          "text": "1 3"
+        },
+        {
+          "id": "d",
+          "text": "An error"
+        }
+      ],
+      "answer": "a",
+      "explanation": "f(1) uses the default b=10 to give 11, and f(1, 2) gives 3."
+    },
+    {
+      "id": "fn3-2-mcq",
+      "type": "mcq",
+      "prompt": "What does this print?",
+      "code": "x = 5\n\ndef change():\n    x = 99\n\nchange()\nprint(x)",
+      "options": [
+        {
+          "id": "a",
+          "text": "5"
+        },
+        {
+          "id": "b",
+          "text": "99"
+        },
+        {
+          "id": "c",
+          "text": "None"
+        },
+        {
+          "id": "d",
+          "text": "An error"
+        }
+      ],
+      "answer": "a",
+      "explanation": "x = 99 inside the function makes a new local x. The global x is still 5."
+    },
+    {
+      "id": "fn3-3-order",
+      "type": "order",
+      "prompt": "Arrange the lines to define and call a function that prints 8.",
+      "lines": [
+        {
+          "id": "a",
+          "text": "def cube(n):"
+        },
+        {
+          "id": "b",
+          "text": "    return n ** 3"
+        },
+        {
+          "id": "c",
+          "text": "print(cube(2))"
+        }
+      ],
+      "answer": [
+        "a",
+        "b",
+        "c"
+      ],
+      "explanation": "Define the function, indent its body, then call it. 2 ** 3 is 8."
+    },
+    {
+      "id": "fn3-4-tf",
+      "type": "true-false",
+      "prompt": "Check the claim.",
+      "statement": "A function can return two values at once.",
+      "code": "def stats(nums):\n    return min(nums), max(nums)\n\nlo, hi = stats([3, 1, 4])",
+      "answer": true,
+      "explanation": "return min(nums), max(nums) returns a pair that can be unpacked into lo and hi."
+    },
+    {
+      "id": "fn3-5-frq",
+      "type": "frq",
+      "prompt": "Finish is_even(n) so it returns True when n is even and False otherwise. The program reads n and prints the result.",
+      "starterCode": {
+        "python": "def is_even(n):\n    # return True if n is even\n    pass\n\n\nn = int(input())\nprint(is_even(n))\n"
+      },
+      "tests": [
+        {
+          "stdin": "4\n",
+          "expected": "True"
+        },
+        {
+          "stdin": "7\n",
+          "expected": "False"
+        },
+        {
+          "stdin": "0\n",
+          "expected": "True"
+        }
+      ],
+      "explanation": "return n % 2 == 0 gives True for even numbers and False for odd ones."
+    }
+  ]
+}

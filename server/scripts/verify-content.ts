@@ -7,6 +7,15 @@ import { getContent } from '../src/content.js';
 import { runTests } from '../src/judge0.js';
 
 const REFERENCE: Record<string, string> = {
+  "print3-5-frq": "name = input()\nprint(f\"Hello, {name}!\")\n",
+  "var3-5-frq": "a = int(input())\nb = int(input())\nprint(a + b)\nprint(a * b)\n",
+  "cond3-5-frq": "n = int(input())\nif n > 0:\n    print(\"positive\")\nelif n < 0:\n    print(\"negative\")\nelse:\n    print(\"zero\")\n",
+  "loop3-5-frq": "n = int(input())\nfor k in range(1, 6):\n    print(f\"{n} x {k} = {n * k}\")\n",
+  "fn3-5-frq": "def is_even(n):\n    return n % 2 == 0\n\n\nn = int(input())\nprint(is_even(n))\n",
+  "list3-5-frq": "n = int(input())\nnums = list(map(int, input().split()))\nprint(max(nums), min(nums))\n",
+  "str3-5-frq": "word = input().strip().lower()\nprint(\"yes\" if word == word[::-1] else \"no\")\n",
+  "dict3-5-frq": "words = input().split()\ncounts = {}\nfor w in words:\n    counts[w] = counts.get(w, 0) + 1\nbest = max(counts.values())\nfor w in words:\n    if counts[w] == best:\n        print(w)\n        break\n",
+  "class3-5-frq": "class Rectangle:\n    def __init__(self, width, height):\n        self.width = width\n        self.height = height\n\n    def area(self):\n        return self.width * self.height\n\n    def perimeter(self):\n        return 2 * (self.width + self.height)\n\n\nw, h = map(int, input().split())\nr = Rectangle(w, h)\nprint(r.area())\nprint(r.perimeter())\n",
   "dict-5-frq": "print(len(set(input().strip())))",
   "fn-5-frq": "def twice_number(n):\n    return 2*n\n\nn = int(input())\nprint(twice_number(n))\n",
   "list-5-frq": "n=int(input())\nprint(max(map(int,input().split())))",

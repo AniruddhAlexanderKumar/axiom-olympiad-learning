@@ -1,0 +1,114 @@
+{
+  "id": "functions-2",
+  "title": "Parameters and returns",
+  "skillId": "functions",
+  "language": "python",
+  "xp": 30,
+  "intro": {
+    "title": "return hands a value back to the caller",
+    "body": "A function without return gives back None. Default parameters let callers leave an argument out.",
+    "sample": "def greet(name=\"friend\"):\n    return f\"Hi, {name}!\"\n\nprint(greet())       # Hi, friend!\nprint(greet(\"Ada\"))  # Hi, Ada!"
+  },
+  "challenges": [
+    {
+      "id": "fn2-1-mcq",
+      "type": "mcq",
+      "prompt": "What does this print?",
+      "code": "def double(x):\n    return x * 2\n\nprint(double(double(3)))",
+      "options": [
+        {
+          "id": "a",
+          "text": "6"
+        },
+        {
+          "id": "b",
+          "text": "12"
+        },
+        {
+          "id": "c",
+          "text": "9"
+        },
+        {
+          "id": "d",
+          "text": "36"
+        }
+      ],
+      "answer": "b",
+      "explanation": "double(3) is 6, and double(6) is 12."
+    },
+    {
+      "id": "fn2-2-mcq",
+      "type": "mcq",
+      "prompt": "What is printed on the second line?",
+      "code": "def say():\n    print(\"hi\")\n\nresult = say()\nprint(result)",
+      "options": [
+        {
+          "id": "a",
+          "text": "hi"
+        },
+        {
+          "id": "b",
+          "text": "None"
+        },
+        {
+          "id": "c",
+          "text": "result"
+        },
+        {
+          "id": "d",
+          "text": "An error"
+        }
+      ],
+      "answer": "b",
+      "explanation": "say() prints hi but has no return, so it gives back None."
+    },
+    {
+      "id": "fn2-3-tf",
+      "type": "true-false",
+      "prompt": "Check the claim.",
+      "statement": "Code after return in the same block never runs.",
+      "code": "def f():\n    return 1\n    print(\"after\")",
+      "answer": true,
+      "explanation": "return ends the function immediately, so after is never printed."
+    },
+    {
+      "id": "fn2-4-type",
+      "type": "fill-blank",
+      "prompt": "Type the keyword that sends a value back.",
+      "template": "def square(n):\n    {{0}} n * n",
+      "mode": "type",
+      "blanks": [
+        {
+          "answers": [
+            "return"
+          ]
+        }
+      ],
+      "explanation": "return sends the value back to wherever the function was called."
+    },
+    {
+      "id": "fn2-5-match",
+      "type": "match",
+      "prompt": "Match each built-in call with its result.",
+      "pairs": [
+        {
+          "left": "len(\"abc\")",
+          "right": "3"
+        },
+        {
+          "left": "max(4, 9, 2)",
+          "right": "9"
+        },
+        {
+          "left": "abs(-5)",
+          "right": "5"
+        },
+        {
+          "left": "round(7.6)",
+          "right": "8"
+        }
+      ],
+      "explanation": "len counts, max picks the largest, abs drops the sign and round goes to the nearest whole number."
+    }
+  ]
+}

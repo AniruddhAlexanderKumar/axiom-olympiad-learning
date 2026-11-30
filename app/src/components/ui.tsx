@@ -16,15 +16,18 @@ export function Screen({
   children,
   scroll = true,
   style,
+  scrollRef,
 }: {
   children: React.ReactNode;
   scroll?: boolean;
   style?: StyleProp<ViewStyle>;
+  scrollRef?: React.Ref<React.ComponentRef<typeof ScrollView>>;
 }) {
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
       {scroll ? (
         <ScrollView
+          ref={scrollRef}
           contentContainerStyle={[styles.screenContent, style]}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}

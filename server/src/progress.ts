@@ -158,15 +158,32 @@ export async function completedLessonIds(userId: string): Promise<Set<string>> {
   return new Set(rows.map((row) => row.lesson_id));
 }
 
+/**
+ * A skill counts as learned once its first (core) lesson is finished. That is
+ * what unlocks the next skill and the Compete tiers; the practice and
+ * challenge lessons that follow lead to mastery.
+ */
 export async function completedSkills(userId: string): Promise<Set<string>> {
   const content = await getContent();
   const lessons = await completedLessonIds(userId);
   const skills = new Set<string>();
   for (const track of content.learnTracks) {
     for (const skill of track.skills) {
-      if (skill.lessons.length > 0 && skill.lessons.every((lessonId) => lessons.has(lessonId))) {
-        skills.add(skill.id);
-      }
+      const core = skill.lessons[0];
+      if (core && lessons.has(core)) skills.add(skill.id);
+    }
+  }
+  return skills;
+}
+
+/** Skills where every lesson is finished. */
+export async function masteredSkills(userId: string): Promise<Set<string>> {
+  const content = await getContent();
+  const lessons = await completedLessonIds(userId);
+  const skills = new Set<string>();
+  for (const track of content.learnTracks) {
+    for (const skill of track.skills) {
+      if (skill.lessons.length > 0 && skill.lessons.every((lessonId) => lessons.has(lessonId))) skills.add(skill.id);
     }
   }
   return skills;

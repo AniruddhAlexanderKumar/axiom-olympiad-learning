@@ -1,0 +1,131 @@
+{
+  "id": "lists-3",
+  "title": "List challenge",
+  "skillId": "lists",
+  "language": "python",
+  "xp": 40,
+  "intro": {
+    "title": "List comprehensions build lists in one line",
+    "body": "[expression for item in sequence if condition] makes a new list from an existing one.",
+    "sample": "nums = [1, 2, 3, 4]\nsquares = [n * n for n in nums]\nevens = [n for n in nums if n % 2 == 0]\nprint(squares, evens)  # [1, 4, 9, 16] [2, 4]"
+  },
+  "challenges": [
+    {
+      "id": "list3-1-mcq",
+      "type": "mcq",
+      "prompt": "What does this print?",
+      "code": "print([x * 2 for x in range(4)])",
+      "options": [
+        {
+          "id": "a",
+          "text": "[0, 2, 4, 6]"
+        },
+        {
+          "id": "b",
+          "text": "[2, 4, 6, 8]"
+        },
+        {
+          "id": "c",
+          "text": "[0, 1, 2, 3]"
+        },
+        {
+          "id": "d",
+          "text": "[0, 2, 4, 6, 8]"
+        }
+      ],
+      "answer": "a",
+      "explanation": "range(4) gives 0 to 3, and each one is doubled."
+    },
+    {
+      "id": "list3-2-mcq",
+      "type": "mcq",
+      "prompt": "What does this print?",
+      "code": "a = [1, 2]\nb = a\nb.append(3)\nprint(a)",
+      "options": [
+        {
+          "id": "a",
+          "text": "[1, 2]"
+        },
+        {
+          "id": "b",
+          "text": "[1, 2, 3]"
+        },
+        {
+          "id": "c",
+          "text": "[3]"
+        },
+        {
+          "id": "d",
+          "text": "An error"
+        }
+      ],
+      "answer": "b",
+      "explanation": "b = a does not copy the list; both names point to the same list. Use a.copy() for a separate list."
+    },
+    {
+      "id": "list3-3-tf",
+      "type": "true-false",
+      "prompt": "Check the claim.",
+      "statement": "3 in [1, 2, 3] is True.",
+      "answer": true,
+      "explanation": "in checks whether a value appears anywhere in the list."
+    },
+    {
+      "id": "list3-4-bug",
+      "type": "bug",
+      "prompt": "This should print the last item but crashes with an IndexError. Fix it.",
+      "lines": [
+        {
+          "id": "l1",
+          "text": "items = [\"a\", \"b\", \"c\"]"
+        },
+        {
+          "id": "l2",
+          "text": "print(items[3])"
+        }
+      ],
+      "fixes": [
+        {
+          "id": "f1",
+          "text": "print(items[2])"
+        },
+        {
+          "id": "f2",
+          "text": "print(items[len(items)])"
+        },
+        {
+          "id": "f3",
+          "text": "print(items[4])"
+        }
+      ],
+      "answer": {
+        "lineId": "l2",
+        "fixId": "f1"
+      },
+      "explanation": "Indexes start at 0, so a list of 3 items has indexes 0, 1 and 2."
+    },
+    {
+      "id": "list3-5-frq",
+      "type": "frq",
+      "prompt": "The first line has n. The second line has n integers separated by spaces. Print the largest and the smallest, separated by a space.",
+      "starterCode": {
+        "python": "n = int(input())\nnums = list(map(int, input().split()))\n# print the largest and the smallest\n"
+      },
+      "tests": [
+        {
+          "stdin": "5\n3 9 1 7 4\n",
+          "expected": "9 1"
+        },
+        {
+          "stdin": "1\n42\n",
+          "expected": "42 42"
+        },
+        {
+          "stdin": "4\n-5 -2 -9 -1\n",
+          "expected": "-1 -9"
+        }
+      ],
+      "explanation": "max(nums) and min(nums) find the largest and smallest values."
+    }
+  ]
+}

@@ -8,8 +8,21 @@ process.env.CONTENT_DIR = resolve(dirname(fileURLToPath(import.meta.url)), '../.
 
 const { loadContent } = await import('../src/content.js');
 const content = await loadContent();
+const { gradeChallenge } = await import('../src/grade.js');
 
 describe('content integrity', () => {
+  it('never marks a missing or junk answer as correct', () => {
+    const junk = [undefined, {}, { optionId: 'zzz', value: null, values: ['zzz'], order: [], pairs: {}, lineId: 'x', fixId: 'y' }];
+    for (const lesson of content.lessons.values()) {
+      for (const challenge of lesson.challenges) {
+        if (challenge.type === 'frq') continue;
+        for (const answer of junk) {
+          assert.equal(gradeChallenge(challenge, answer)?.correct, false, `${lesson.id}/${challenge.id} accepted ${JSON.stringify(answer)}`);
+        }
+      }
+    }
+  });
+
   it('references only lessons and problems that exist', () => {
     for (const track of content.learnTracks) {
       for (const skill of track.skills) {

@@ -81,11 +81,12 @@ export function gradeChallenge(challenge: Challenge, answer: unknown): GradeResu
       };
     }
     case 'true-false': {
-      const value = Boolean(payload.value);
+      // Only a real true/false counts. A missing or malformed value is wrong, not "False".
+      const value = typeof payload.value === 'boolean' ? payload.value : null;
       return {
-        correct: value === challenge.answer,
+        correct: value !== null && value === challenge.answer,
         expected: challenge.answer ? 'True' : 'False',
-        given: value ? 'True' : 'False',
+        given: value === null ? 'No answer' : value ? 'True' : 'False',
       };
     }
     case 'frq':

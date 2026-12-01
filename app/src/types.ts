@@ -41,12 +41,18 @@ export interface Badge {
   icon: string;
   earned: boolean;
   earnedAt: string | null;
+  category?: 'learn' | 'habit' | 'compete' | 'social';
+  target?: number;
+  progress?: number;
 }
 
 export interface Overview {
   user: User;
   stats: Stats;
   nextLesson: { id: string; title: string; skillTitle: string } | null;
+  lessonsToday?: number;
+  activeToday?: boolean;
+  daily?: DailyStatus;
   reviewDue: number;
   league: { tier: string; rank: number | null; members: number; weeklyXp: number };
   badges: Badge[];
@@ -57,7 +63,7 @@ export interface Overview {
   contests: { id: string; title: string; score: number; finished: boolean }[];
 }
 
-export type SessionMode = 'lesson' | 'review' | 'practice' | 'test';
+export type SessionMode = 'lesson' | 'review' | 'practice' | 'test' | 'daily';
 
 export interface LessonSummary {
   mode?: SessionMode;
@@ -70,6 +76,43 @@ export interface LessonSummary {
   streak: number;
   newBadges: string[];
   hearts: number;
+  level?: { before: number; after: number; title: string; progress: number };
+  dailyGoal?: { goal: number; todayXp: number; justReached: boolean };
+  daily?: { bonus: number; streak: number; done: boolean; date: string };
+}
+
+export interface DailyStatus {
+  date: string;
+  done: boolean;
+  streak: number;
+  bonusXp: number;
+  questions?: number;
+  skills?: string[];
+}
+
+export interface Person {
+  id: string;
+  name: string;
+  xp: number;
+  weeklyXp: number;
+  streak: number;
+  level: number;
+  levelTitle: string;
+  league: string;
+  lastActiveOn: string | null;
+  followsYou: boolean;
+  youFollow: boolean;
+  isYou: boolean;
+  rank?: number;
+}
+
+export interface FriendsPayload {
+  code: string;
+  following: Person[];
+  suggestions: Person[];
+  followersCount: number;
+  leaderboard: (Person & { rank: number })[];
+  weekStart: string;
 }
 
 export interface Challenge {
@@ -109,6 +152,7 @@ export interface LessonSession {
   mode?: SessionMode;
   test?: { skillId: string; skillTitle?: string; maxMistakes: number; unlocks?: string[] };
   weakSpots?: number;
+  daily?: DailyStatus;
 }
 
 export interface AnswerResponse {

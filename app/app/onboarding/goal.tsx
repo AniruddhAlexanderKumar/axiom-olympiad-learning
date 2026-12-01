@@ -3,7 +3,7 @@ import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Mascot } from '../../src/components/Mascot';
 import { Button, Card, Screen } from '../../src/components/ui';
-import { colors, radius, spacing, type } from '../../src/theme';
+import { colors, radius, spacing, type, themed } from '../../src/theme';
 
 const GOALS = [
   { id: 'learn', title: 'Learn to code', description: 'Start from your first print() and build real fluency.', emoji: '🌱' },
@@ -43,10 +43,12 @@ export default function GoalScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() =>
+  StyleSheet.create({
   header: { gap: spacing.sm, paddingTop: spacing.xl },
   goalCard: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  goalCardActive: { borderColor: colors.green, borderWidth: 2, backgroundColor: '#DDF4FF' },
+  goalCardActive: { borderColor: colors.green, borderWidth: 2, backgroundColor: colors.greenSoft },
   radio: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: colors.borderStrong },
   radioActive: { borderColor: colors.green, backgroundColor: colors.green },
-});
+  }),
+);

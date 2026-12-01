@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { api, ApiError } from '../../src/api';
 import { Mascot } from '../../src/components/Mascot';
 import { Button, Card, CodeBlock, ErrorNote, Loading, Screen } from '../../src/components/ui';
-import { colors, radius, spacing, type } from '../../src/theme';
+import { colors, radius, spacing, type, themed } from '../../src/theme';
 import type { LessonKind, SkillGuideData } from '../../src/types';
 
 const KIND_LABEL: Record<LessonKind, string> = { core: 'LESSON', practice: 'PRACTICE', challenge: 'CHALLENGE' };
@@ -94,7 +94,8 @@ export default function GuideScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() =>
+  StyleSheet.create({
   topBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   hero: { flexDirection: 'row', alignItems: 'center', gap: spacing.lg },
   section: { fontSize: 13, fontWeight: '800', color: colors.textMuted, letterSpacing: 0.8, textTransform: 'uppercase', marginTop: spacing.sm },
@@ -107,5 +108,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   tipNumberText: { color: colors.white, fontWeight: '800' },
-  mistakes: { backgroundColor: colors.orangeSoft, borderColor: '#FFD8A8', borderRadius: radius.lg },
-});
+  mistakes: { backgroundColor: colors.orangeSoft, borderColor: colors.orangeBorder, borderRadius: radius.lg },
+  }),
+);

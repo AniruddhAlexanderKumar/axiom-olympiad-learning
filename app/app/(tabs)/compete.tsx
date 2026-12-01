@@ -13,7 +13,7 @@ import {
   Screen,
   SectionTitle,
 } from '../../src/components/ui';
-import { colors, radius, spacing, type } from '../../src/theme';
+import { colors, radius, spacing, type, themed } from '../../src/theme';
 import type { CompeteData, ContestSummary } from '../../src/types';
 
 export default function CompeteScreen() {
@@ -157,7 +157,9 @@ export default function CompeteScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() =>
+  StyleSheet.create({
   tierHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   topicHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm },
-});
+  }),
+);

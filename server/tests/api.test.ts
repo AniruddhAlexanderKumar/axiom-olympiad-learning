@@ -487,6 +487,15 @@ describe('learn path, guides, practice and test out', () => {
     }
     assert.equal(summary?.passed, true);
     assert.equal(summary?.xpEarned, 30);
+    const extra = summary as unknown as {
+      level: { before: number; after: number; title: string };
+      dailyGoal: { goal: number; todayXp: number; justReached: boolean };
+    };
+    assert.ok(extra.level.after >= extra.level.before, 'summary reports the level before and after');
+    assert.equal(typeof extra.level.title, 'string');
+    assert.ok(extra.dailyGoal.goal > 0);
+    assert.ok(extra.dailyGoal.todayXp >= 30, 'today includes the XP from this session');
+    assert.equal(typeof extra.dailyGoal.justReached, 'boolean');
 
     const skills = (await skillsOf()).tracks[0]!.skills;
     const byId = Object.fromEntries(skills.map((skill) => [skill.id, skill]));
@@ -538,5 +547,146 @@ describe('learn path, guides, practice and test out', () => {
     assert.equal(wrong.body.result.correct, false);
     assert.equal(wrong.body.hearts, 5);
     assert.equal((await call('/learn/practice/start', { method: 'POST', body: { skillId: 'classes' } })).status, 409);
+  });
+});
+
+describe('friends, daily challenge and achievements', () => {
+  async function registerAs(name: string): Promise<string> {
+    const registered = await call<{ token: string }>('/auth/register', {
+      method: 'POST',
+      auth: false,
+      body: { email: `${name.toLowerCase()}-${Date.now()}@example.com`, password: 'supersecret', displayName: name },
+    });
+    assert.equal(registered.status, 201);
+    return registered.body.token;
+  }
+
+  it('follows a friend by code and ranks them on the friends board', async () => {
+    const original = token;
+    token = await registerAs('Ada');
+    const ada = await call<{ code: string; following: unknown[]; leaderboard: { isYou: boolean }[] }>('/friends');
+    assert.equal(ada.status, 200);
+    assert.match(ada.body.code, /^[A-HJ-NP-Z2-9]{6}$/, 'codes avoid look-alike characters');
+    assert.equal(ada.body.following.length, 0);
+    assert.equal(ada.body.leaderboard.length, 1);
+    assert.equal(ada.body.leaderboard[0]?.isYou, true);
+    const again = await call<{ code: string }>('/friends');
+    assert.equal(again.body.code, ada.body.code, 'the code is stable');
+    const adaToken = token;
+
+    token = await registerAs('Grace');
+    assert.equal((await call('/friends', { method: 'POST', body: { code: 'ZZZZZZ' } })).status, 404);
+    assert.equal((await call('/friends', { method: 'POST', body: { code: '' } })).status, 400);
+    const graceCode = (await call<{ code: string }>('/friends')).body.code;
+    assert.equal((await call('/friends', { method: 'POST', body: { code: graceCode } })).status, 400, 'cannot follow yourself');
+
+    const followed = await call<{ friend: { name: string }; newBadges: string[] }>('/friends', {
+      method: 'POST',
+      body: { code: ` ${ada.body.code.toLowerCase().slice(0, 3)}-${ada.body.code.toLowerCase().slice(3)} ` },
+    });
+    assert.equal(followed.status, 201, 'codes are case and dash insensitive');
+    assert.equal(followed.body.friend.name, 'Ada');
+    assert.ok(followed.body.newBadges.includes('Better Together'));
+    const twice = await call<{ alreadyFollowing: boolean }>('/friends', { method: 'POST', body: { code: ada.body.code } });
+    assert.equal(twice.status, 200);
+    assert.equal(twice.body.alreadyFollowing, true);
+
+    const grace = await call<{ following: { name: string; followsYou: boolean }[]; leaderboard: { name: string; rank: number }[] }>(
+      '/friends',
+    );
+    assert.deepEqual(grace.body.following.map((friend) => friend.name), ['Ada']);
+    assert.equal(grace.body.following[0]?.followsYou, false);
+    assert.deepEqual(grace.body.leaderboard.map((person) => person.rank), [1, 2]);
+
+    token = adaToken;
+    const adaView = await call<{ suggestions: { name: string }[]; followersCount: number }>('/friends');
+    assert.equal(adaView.body.followersCount, 1);
+    assert.deepEqual(adaView.body.suggestions.map((person) => person.name), ['Grace'], 'followers you do not follow back are suggested');
+
+    const graceId = (adaView.body.suggestions[0] as unknown as { id: string }).id;
+    const back = await call<{ newBadges: string[] }>(`/friends/follow-back/${graceId}`, { method: 'POST' });
+    assert.equal(back.status, 201);
+    assert.ok(back.body.newBadges.includes('Better Together'));
+    const mutual = await call<{ following: { name: string; followsYou: boolean }[] }>('/friends');
+    assert.equal(mutual.body.following[0]?.followsYou, true, 'follow back makes it mutual');
+    const stranger = await call(`/friends/follow-back/00000000-0000-4000-8000-000000000000`, { method: 'POST' });
+    assert.equal(stranger.status, 403, 'cannot follow someone by id unless they follow you');
+    assert.equal((await call(`/friends/${graceId}`, { method: 'DELETE' })).status, 200);
+    assert.equal((await call('/friends/not-a-uuid', { method: 'DELETE' })).status, 400);
+    token = original;
+  });
+
+  it('runs a daily challenge that pays its bonus once per day', async () => {
+    const original = token;
+    token = await registerAs('Daily');
+    const status = await call<{ done: boolean; streak: number; questions: number; bonusXp: number }>('/daily');
+    assert.equal(status.status, 200);
+    assert.equal(status.body.done, false);
+    assert.equal(status.body.streak, 0);
+    assert.equal(status.body.questions, 5, 'newcomers get questions from the first lesson');
+
+    async function play(): Promise<{ xpEarned: number; daily: { bonus: number; streak: number; done: boolean }; newBadges: string[] }> {
+      const started = await call<{ sessionId: string; mode: string; challenge: { id: string; type: string } }>('/daily/start', {
+        method: 'POST',
+      });
+      assert.equal(started.status, 201);
+      assert.equal(started.body.mode, 'daily');
+      let challenge: { id: string; type: string } | null = started.body.challenge;
+      let summary: unknown = null;
+      const ids: string[] = [];
+      while (challenge) {
+        assert.notEqual(challenge.type, 'frq', 'daily questions are tap-only');
+        ids.push(challenge.id);
+        const { getContent } = await import('../src/content.js');
+        const c = (await getContent()).challenges.get(challenge.id)!.challenge as any;
+        const answer =
+          c.type === 'mcq' ? { optionId: c.answer }
+          : c.type === 'true-false' ? { value: c.answer }
+          : c.type === 'order' ? { order: c.answer }
+          : c.type === 'match' ? { pairs: Object.fromEntries(c.pairs.map((pair: any) => [pair.left, pair.right])) }
+          : c.type === 'bug' ? { lineId: c.answer.lineId, fixId: c.answer.fixId }
+          : { values: c.blanks.map((blank: any) => blank.answers[0]) };
+        type DailyStep = { next: { id: string; type: string } | null; complete: boolean; summary: unknown; hearts: number };
+        const step: { status: number; body: DailyStep } = await call<DailyStep>(
+          `/lesson-sessions/${started.body.sessionId}/answer`,
+          { method: 'POST', body: { challengeId: challenge.id, answer } },
+        );
+        assert.equal(step.status, 200);
+        challenge = step.body.next;
+        if (step.body.complete) summary = step.body.summary;
+      }
+      assert.equal(ids.length, 5);
+      return summary as any;
+    }
+
+    const first = await play();
+    assert.equal(first.daily.bonus, 25);
+    assert.equal(first.daily.streak, 1);
+    assert.equal(first.daily.done, true);
+    assert.ok(first.newBadges.includes('Daily Dose'));
+    const replay = await play();
+    assert.equal(replay.daily.bonus, 0, 'the bonus is paid once per day');
+    assert.equal(replay.daily.streak, 1);
+    const after = await call<{ done: boolean; streak: number }>('/daily');
+    assert.equal(after.body.done, true);
+    assert.equal(after.body.streak, 1);
+    token = original;
+  });
+
+  it('reports progress toward every badge', async () => {
+    const original = token;
+    token = await registerAs('Badger');
+    const catalog = await call<{ badges: { id: string; target: number; progress: number; earned: boolean; category: string }[] }>(
+      '/me/badges',
+    );
+    assert.equal(catalog.status, 200);
+    assert.ok(catalog.body.badges.length >= 16);
+    for (const badge of catalog.body.badges) {
+      assert.ok(badge.progress >= 0 && badge.progress <= badge.target, badge.id);
+      assert.ok(['learn', 'habit', 'compete', 'social'].includes(badge.category), badge.id);
+      if (badge.earned) assert.equal(badge.progress, badge.target, `${badge.id} earned means full progress`);
+    }
+    assert.equal(catalog.body.badges.filter((badge) => badge.earned).length, 0, 'a new account has no badges');
+    token = original;
   });
 });

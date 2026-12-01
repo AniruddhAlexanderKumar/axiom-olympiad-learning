@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { api, ApiError } from '../../src/api';
 import { useAuth } from '../../src/auth';
 import { Button, Card, ErrorNote, Loading, Screen } from '../../src/components/ui';
-import { colors, radius, spacing, type } from '../../src/theme';
+import { colors, radius, spacing, type, themed } from '../../src/theme';
 
 interface OnboardingTrack {
   id: string;
@@ -86,7 +86,9 @@ export default function LanguageScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() =>
+  StyleSheet.create({
   trackCard: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  trackActive: { borderColor: colors.green, borderWidth: 2, backgroundColor: '#DDF4FF' },
-});
+  trackActive: { borderColor: colors.green, borderWidth: 2, backgroundColor: colors.greenSoft },
+  }),
+);

@@ -3,14 +3,16 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { api, ApiError } from '../../src/api';
 import { QuestionCard } from '../../src/components/QuestionCard';
-import { Button, Card, ErrorNote, Loading, Pill, Screen } from '../../src/components/ui';
-import { colors, spacing, type } from '../../src/theme';
+import { Button, Card, ScreenError, Loading, Pill, Screen } from '../../src/components/ui';
+import { colors, spacing, type, themed } from '../../src/theme';
 import type { Challenge, TopicDetail } from '../../src/types';
 
 export default function TopicScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const [data, setData] = useState<TopicDetail | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [errorStatus, setErrorStatus] = useState(0);
+  const [checkError, setCheckError] = useState<string | null>(null);
   const [checkIndex, setCheckIndex] = useState(0);
   const [answer, setAnswer] = useState<unknown>(null);
   const [ready, setReady] = useState(false);
@@ -23,6 +25,7 @@ export default function TopicScreen() {
       setError(null);
       setData(await api.get<TopicDetail>(`/compete/topics/${id}`));
     } catch (caught) {
+      setErrorStatus(caught instanceof ApiError ? caught.status : 0);
       setError(caught instanceof ApiError ? caught.message : 'Could not load that topic.');
     }
   }, [id]);
@@ -31,7 +34,7 @@ export default function TopicScreen() {
     load();
   }, [load]);
 
-  if (error) return <Screen><ErrorNote message={error} onRetry={load} /></Screen>;
+  if (error) return <ScreenError message={error} status={errorStatus} onRetry={load} />;
   if (!data) return <Loading label="Loading the topic…" />;
 
   const checks = data.topic.checks;
@@ -40,6 +43,7 @@ export default function TopicScreen() {
   async function submitCheck() {
     if (!check) return;
     setBusy(true);
+    setCheckError(null);
     try {
       const payload = await api.post<{ result: { correct: boolean; expected: string; explanation: string } }>(
         `/compete/topics/${data?.topic.id}/check`,
@@ -47,7 +51,7 @@ export default function TopicScreen() {
       );
       setFeedback(payload.result);
     } catch (caught) {
-      setError(caught instanceof ApiError ? caught.message : 'Could not check that answer.');
+      setCheckError(caught instanceof ApiError ? caught.message : 'Could not check that answer.');
     } finally {
       setBusy(false);
     }
@@ -55,7 +59,7 @@ export default function TopicScreen() {
 
   return (
     <Screen>
-      <Pressable onPress={() => router.back()}>
+      <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={() => (router.canGoBack() ? router.back() : router.replace('/(tabs)/compete'))}>
         <Text style={[type.small, { color: colors.blue }]}>‹ Back</Text>
       </Pressable>
 
@@ -113,6 +117,7 @@ export default function TopicScreen() {
           ) : (
             <Button label="Check answer" onPress={submitCheck} disabled={!ready} loading={busy} />
           )}
+          {checkError ? <Text style={[type.small, { color: colors.redDark }]}>{checkError}</Text> : null}
         </View>
       ) : null}
 
@@ -150,7 +155,9 @@ export default function TopicScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() =>
+  StyleSheet.create({
   checkHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   problemRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-});
+  }),
+);

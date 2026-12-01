@@ -10,7 +10,9 @@ import {
   type ViewStyle,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { colors, radius, shadow, spacing, type } from '../theme';
+import { router } from 'expo-router';
+import { Mascot, type MascotMood } from './Mascot';
+import { colors, colors as themeColors, lightColors, radius, shadow, spacing, type, themed } from '../theme';
 
 export function Screen({
   children,
@@ -51,9 +53,9 @@ export function Card({
   tone?: 'default' | 'muted' | 'green' | 'blue' | 'purple';
 }) {
   const tones = {
-    default: colors.white,
+    default: colors.card,
     muted: colors.surface,
-    green: '#DDF4FF',
+    green: colors.greenSoft,
     blue: colors.blueSoft,
     purple: colors.purpleSoft,
   };
@@ -68,6 +70,8 @@ export function Button({
   loading,
   style,
   small,
+  light,
+  accessibilityHint,
 }: {
   label: string;
   onPress: () => void;
@@ -76,12 +80,16 @@ export function Button({
   loading?: boolean;
   style?: StyleProp<ViewStyle>;
   small?: boolean;
+  /** Always use the light palette (for surfaces that stay light in dark mode). */
+  light?: boolean;
+  accessibilityHint?: string;
 }) {
+  const colors = light ? lightColors : themeColors;
   const palette = {
     primary: { background: colors.green, border: colors.greenDark, text: colors.white },
     blue: { background: colors.blue, border: colors.blueDark, text: colors.white },
     danger: { background: colors.red, border: colors.redDark, text: colors.white },
-    secondary: { background: colors.white, border: colors.borderStrong, text: colors.text },
+    secondary: { background: colors.card, border: colors.borderStrong, text: colors.text },
     ghost: { background: 'transparent', border: 'transparent', text: colors.textMuted },
   }[variant];
   const isDisabled = disabled || loading;
@@ -90,6 +98,8 @@ export function Button({
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
+      accessibilityHint={accessibilityHint}
+      accessibilityState={{ disabled: !!isDisabled, busy: !!loading }}
       onPress={isDisabled ? undefined : onPress}
       style={({ pressed }) => [
         styles.button,
@@ -128,7 +138,7 @@ export function Chip({
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      style={[styles.chip, { borderColor: active ? tone : colors.border, backgroundColor: active ? tone : colors.white }]}
+      style={[styles.chip, { borderColor: active ? tone : colors.border, backgroundColor: active ? tone : colors.card }]}
     >
       <Text style={[styles.chipLabel, { color: active ? colors.white : colors.textMuted }]}>{label}</Text>
     </Pressable>
@@ -183,12 +193,26 @@ export function SectionTitle({ title, action }: { title: string; action?: React.
   );
 }
 
-export function EmptyState({ title, body, emoji = '🫥' }: { title: string; body: string; emoji?: string }) {
+export function EmptyState({
+  title,
+  body,
+  emoji,
+  mood = 'think',
+  action,
+}: {
+  title: string;
+  body: string;
+  /** Show an emoji instead of the owl. */
+  emoji?: string;
+  mood?: MascotMood;
+  action?: React.ReactNode;
+}) {
   return (
     <Card style={styles.empty}>
-      <Text style={{ fontSize: 32 }}>{emoji}</Text>
+      {emoji ? <Text style={{ fontSize: 32 }}>{emoji}</Text> : <Mascot mood={mood} size={72} />}
       <Text style={[type.heading, { textAlign: 'center' }]}>{title}</Text>
       <Text style={[type.small, { textAlign: 'center' }]}>{body}</Text>
+      {action}
     </Card>
   );
 }
@@ -211,6 +235,30 @@ export function ErrorNote({ message, onRetry }: { message: string; onRetry?: () 
   );
 }
 
+/**
+ * Full-screen load failure with the owl. Locked (403) content points to Learn, missing (404)
+ * content offers a way back, anything else offers a retry.
+ */
+export function ScreenError({ message, status, onRetry }: { message: string; status?: number; onRetry?: () => void }) {
+  const locked = status === 403;
+  const missing = status === 404;
+  const back = () => (router.canGoBack() ? router.back() : router.replace('/'));
+  return (
+    <Screen>
+      <View style={{ alignItems: 'center', gap: spacing.md, paddingTop: spacing.xxl }}>
+        <Mascot mood={locked ? 'think' : 'sad'} size={104} />
+        <Text style={[type.title, { textAlign: 'center' }]} accessibilityRole="header">
+          {locked ? 'Locked for now' : missing ? 'Nothing here' : 'Something went wrong'}
+        </Text>
+        <Text style={[type.body, { textAlign: 'center', color: colors.textMuted }]}>{message}</Text>
+      </View>
+      {locked ? <Button label="Open Learn" onPress={() => router.replace('/(tabs)/learn')} /> : null}
+      {!locked && !missing && onRetry ? <Button label="Try again" onPress={onRetry} /> : null}
+      <Button label="Go back" variant="secondary" onPress={back} />
+    </Screen>
+  );
+}
+
 export function CodeBlock({ code }: { code: string }) {
   return (
     <View style={styles.codeBlock}>
@@ -230,7 +278,8 @@ export function StatTile({ label, value, accent }: { label: string; value: strin
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() =>
+  StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.background },
   flex: { flex: 1 },
   screenContent: { padding: spacing.lg, gap: spacing.lg, paddingBottom: spacing.xxl },
@@ -275,4 +324,5 @@ const styles = StyleSheet.create({
   codeText: { color: '#E2E8F0' },
   statTile: { alignItems: 'center', gap: 2, minWidth: 72 },
   statValue: { fontSize: 20, fontWeight: '800', color: colors.text },
-});
+  }),
+);

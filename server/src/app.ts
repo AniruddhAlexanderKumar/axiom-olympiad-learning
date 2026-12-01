@@ -7,6 +7,7 @@ import { competeRouter } from './routes/compete.js';
 import { contestsRouter } from './routes/contests.js';
 import { learnRouter } from './routes/learn.js';
 import { meRouter } from './routes/me.js';
+import { socialRouter } from './routes/social.js';
 import { mountWeb, resolveWebDir } from './web.js';
 
 export function createApp({ serveWeb = true } = {}) {
@@ -63,6 +64,7 @@ export function createApp({ serveWeb = true } = {}) {
   api.use(competeRouter);
   api.use(contestsRouter);
   api.use(meRouter);
+  api.use(socialRouter);
   app.use('/api', api);
 
   app.use('/api', (_req, res) => {

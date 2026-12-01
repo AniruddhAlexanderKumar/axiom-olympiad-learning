@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { api, ApiError } from '../../src/api';
 import { CodeEditor } from '../../src/components/CodeEditor';
 import { Button, Card, Chip, ErrorNote, Loading, Pill, Screen } from '../../src/components/ui';
-import { colors, radius, spacing, type } from '../../src/theme';
+import { colors, radius, spacing, type, themed } from '../../src/theme';
 import type { RunOutcome } from '../../src/types';
 
 interface ContestProblem {
@@ -247,7 +247,8 @@ export default function ContestScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() =>
+  StyleSheet.create({
   rowBetween: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm },
   timer: {
     backgroundColor: colors.surface,
@@ -257,4 +258,5 @@ const styles = StyleSheet.create({
   },
   sample: { backgroundColor: colors.surface, borderRadius: radius.md, padding: spacing.md, gap: 2 },
   mono: { fontFamily: 'monospace', fontSize: 13, color: colors.text },
-});
+  }),
+);

@@ -4,7 +4,7 @@ import { Animated, Easing, Platform, Pressable, ScrollView, StyleSheet, Text, us
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Mascot, type MascotMood } from './Mascot';
 import { Button } from './ui';
-import { colors, radius, spacing } from '../theme';
+import { lightColors as colors, radius, spacing } from '../theme';
 
 const useNativeDriver = Platform.OS !== 'web';
 const MAX = 1120;
@@ -72,7 +72,7 @@ function NavBar({ wide, onFaq }: { wide: boolean; onFaq: () => void }) {
             <Text style={styles.navLink}>FAQ</Text>
           </Pressable>
         ) : null}
-        <Button label="Sign in" variant="secondary" small onPress={goLogin} />
+        <Button label="Sign in" variant="secondary" light small onPress={goLogin} />
         {wide ? <Button label="Get started" small onPress={goRegister} /> : null}
       </View>
     </Section>
@@ -157,7 +157,7 @@ function Hero({ wide }: { wide: boolean }) {
       </Text>
       <View style={{ gap: spacing.sm, width: wide ? 340 : '100%', maxWidth: 420 }}>
         <Button label="Get started, it's free" onPress={goRegister} />
-        <Button label="I already have an account" variant="secondary" onPress={goLogin} />
+        <Button label="I already have an account" variant="secondary" light onPress={goLogin} />
       </View>
       <Text style={styles.fine}>No installs. Lessons and code run right in your browser.</Text>
     </View>

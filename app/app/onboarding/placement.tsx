@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { api, ApiError } from '../../src/api';
 import { useAuth } from '../../src/auth';
 import { Button, Card, CodeBlock, ErrorNote, Loading, ProgressBar, Screen } from '../../src/components/ui';
-import { colors, radius, spacing, type } from '../../src/theme';
+import { colors, radius, spacing, type, themed } from '../../src/theme';
 
 interface PlacementQuestion {
   id: string;
@@ -130,7 +130,8 @@ export default function PlacementScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() =>
+  StyleSheet.create({
   option: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -139,8 +140,9 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     borderRadius: radius.md,
     padding: spacing.md,
-    backgroundColor: colors.white,
+    backgroundColor: colors.card,
   },
   optionActive: { borderColor: colors.blue, backgroundColor: colors.blueSoft },
   letter: { fontWeight: '800', color: colors.textMuted, width: 20 },
-});
+  }),
+);

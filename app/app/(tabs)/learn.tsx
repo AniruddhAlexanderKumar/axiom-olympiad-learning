@@ -4,7 +4,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { api, ApiError } from '../../src/api';
 import { Mascot } from '../../src/components/Mascot';
 import { Button, Chip, ErrorNote, Hearts, Loading, Screen } from '../../src/components/ui';
-import { colors, radius, spacing, type } from '../../src/theme';
+import { colors, radius, spacing, type, themed } from '../../src/theme';
 import type { LearnData, LearnLesson, LessonKind, Skill } from '../../src/types';
 
 /** One colour pair (face, shadow) per unit, Duolingo style. Mastered units turn gold. */
@@ -20,7 +20,7 @@ const UNIT_COLORS: [string, string][] = [
   ['#2B70C9', '#1F57A0'],
 ];
 const GOLD: [string, string] = ['#FFC800', '#E5A500'];
-const LOCKED: [string, string] = ['#E5E7EB', '#CBD2D9'];
+const locked = (): [string, string] => [colors.locked, colors.lockedDark];
 
 const KIND_LABEL: Record<LessonKind, string> = { core: 'Lesson', practice: 'Practice', challenge: 'Challenge' };
 const KIND_ICON: Record<LessonKind, string> = { core: '★', practice: '✎', challenge: '🏆' };
@@ -137,7 +137,7 @@ export default function LearnScreen() {
       </View>
 
       {track.skills.map((skill) => {
-        const [face, edge] = skill.unlocked || skill.learned ? unitColors(skill) : LOCKED;
+        const [face, edge] = skill.unlocked || skill.learned ? unitColors(skill) : locked();
         return (
           <View
             key={skill.id}
@@ -166,8 +166,8 @@ export default function LearnScreen() {
                       {isCurrent ? <StartBubble color={face} /> : null}
                       <LessonNode
                         lesson={lesson}
-                        face={lesson.unlocked ? face : LOCKED[0]}
-                        edge={lesson.unlocked ? edge : LOCKED[1]}
+                        face={lesson.unlocked ? face : locked()[0]}
+                        edge={lesson.unlocked ? edge : locked()[1]}
                         current={isCurrent}
                         onPress={() => setSelected(selected === lesson.id ? null : lesson.id)}
                       />
@@ -377,7 +377,8 @@ function LessonPopover({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() =>
+  StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   actions: { flexDirection: 'row', gap: spacing.md },
   tile: {
@@ -389,7 +390,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
     borderWidth: 2,
     borderBottomWidth: 4,
-    backgroundColor: colors.white,
+    backgroundColor: colors.card,
   },
   banner: {
     flexDirection: 'row',
@@ -405,7 +406,7 @@ const styles = StyleSheet.create({
   jump: {
     alignSelf: 'flex-start',
     marginTop: spacing.sm,
-    backgroundColor: colors.white,
+    backgroundColor: colors.card,
     borderRadius: radius.pill,
     paddingHorizontal: spacing.md,
     paddingVertical: 6,
@@ -438,7 +439,7 @@ const styles = StyleSheet.create({
   nodeLabel: { marginTop: 4, fontSize: 12, fontWeight: '800', color: colors.textMuted },
   mascot: { position: 'absolute', top: 18 },
   bubble: {
-    backgroundColor: colors.white,
+    backgroundColor: colors.card,
     borderWidth: 2,
     borderRadius: radius.sm,
     paddingHorizontal: spacing.md,
@@ -452,7 +453,7 @@ const styles = StyleSheet.create({
     bottom: -7,
     width: 12,
     height: 12,
-    backgroundColor: colors.white,
+    backgroundColor: colors.card,
     borderRightWidth: 2,
     borderBottomWidth: 2,
     borderColor: colors.border,
@@ -461,11 +462,12 @@ const styles = StyleSheet.create({
   popover: {
     width: '100%',
     marginTop: spacing.sm,
-    backgroundColor: colors.white,
+    backgroundColor: colors.card,
     borderWidth: 2,
     borderRadius: radius.lg,
     padding: spacing.lg,
     gap: spacing.md,
   },
   finish: { alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.xl },
-});
+  }),
+);

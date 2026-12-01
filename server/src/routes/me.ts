@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { currentUser, hashPassword, loadUser, requireAuth, verifyPassword } from '../auth.js';
 import { badgeCatalog } from '../badges.js';
+import { DAILY_BONUS_XP, dailyStatus } from './learn.js';
 import { getContent } from '../content.js';
 import { query, queryOne } from '../db.js';
 import { HttpError, wrap } from '../http.js';
@@ -67,6 +68,12 @@ meRouter.get(
       [user.id],
     );
 
+    const lessonsTodayRow = await queryOne<{ count: number }>(
+      'SELECT COUNT(*)::int AS count FROM lesson_completions WHERE user_id = $1 AND completed_at::date = CURRENT_DATE',
+      [user.id],
+    );
+    const daily = await dailyStatus(user.id);
+
     const heartsUpdated = Date.parse(stats.heartsUpdatedAt);
     const nextHeartAt =
       stats.hearts < HEART_MAX ? new Date(heartsUpdated + 25 * 60_000).toISOString() : null;
@@ -83,6 +90,9 @@ meRouter.get(
         weeklyXp: await weeklyXp(user.id),
       },
       nextLesson,
+      lessonsToday: Number(lessonsTodayRow?.count ?? 0),
+      activeToday: stats.lastActiveOn === daily.date || todayXp > 0,
+      daily: { ...daily, bonusXp: DAILY_BONUS_XP },
       reviewDue: due.length,
       league: {
         tier: league.tier,
@@ -90,7 +100,10 @@ meRouter.get(
         members: league.standings.length,
         weeklyXp: league.weeklyXp,
       },
-      badges: badges.filter((badge) => badge.earned).slice(0, 6),
+      badges: badges
+        .filter((badge) => badge.earned)
+        .sort((a, b) => new Date(b.earnedAt ?? 0).getTime() - new Date(a.earnedAt ?? 0).getTime())
+        .slice(0, 6),
       badgesEarned: badges.filter((badge) => badge.earned).length,
       badgesTotal: badges.length,
       heatmap,

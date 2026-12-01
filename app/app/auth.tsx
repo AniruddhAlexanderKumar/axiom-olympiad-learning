@@ -5,7 +5,7 @@ import { useAuth } from '../src/auth';
 import { Mascot } from '../src/components/Mascot';
 import { Wordmark } from '../src/components/Landing';
 import { Button, Card, Screen } from '../src/components/ui';
-import { colors, radius, spacing, type } from '../src/theme';
+import { colors, radius, spacing, type, themed } from '../src/theme';
 import { ApiError } from '../src/api';
 
 export default function AuthScreen() {
@@ -128,14 +128,15 @@ function Field({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() =>
+  StyleSheet.create({
   page: { width: '100%', maxWidth: 480, alignSelf: 'center' },
   top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   back: { fontSize: 15, fontWeight: '800', color: colors.textMuted },
   hero: { alignItems: 'center', gap: spacing.sm, paddingTop: spacing.sm },
   tabs: { flexDirection: 'row', backgroundColor: colors.surface, borderRadius: radius.pill, padding: 4 },
   tab: { flex: 1, paddingVertical: spacing.sm, borderRadius: radius.pill, alignItems: 'center' },
-  tabActive: { backgroundColor: colors.white },
+  tabActive: { backgroundColor: colors.card },
   tabLabel: { fontSize: 13, fontWeight: '800', color: colors.textMuted },
   input: {
     borderWidth: 2,
@@ -146,6 +147,7 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontWeight: '600',
     color: colors.text,
-    backgroundColor: colors.white,
+    backgroundColor: colors.card,
   },
-});
+  }),
+);

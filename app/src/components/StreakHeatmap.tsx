@@ -1,6 +1,6 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { colors, radius, spacing, type } from '../theme';
+import { colors, radius, spacing, type, themed } from '../theme';
 
 function lastNDays(count: number): string[] {
   const days: string[] = [];
@@ -33,9 +33,9 @@ export function StreakHeatmap({ days }: { days: { day: string; xp: number }[] })
                     level === 0
                       ? colors.surfaceAlt
                       : level === 1
-                        ? '#BFDBFE'
+                        ? colors.heat1
                         : level === 2
-                          ? '#60A5FA'
+                          ? colors.heat2
                           : level === 3
                             ? colors.green
                             : colors.greenDark,
@@ -47,7 +47,7 @@ export function StreakHeatmap({ days }: { days: { day: string; xp: number }[] })
       </View>
       <View style={styles.legend}>
         <Text style={type.tiny}>LESS</Text>
-        {[colors.surfaceAlt, '#BFDBFE', '#60A5FA', colors.green, colors.greenDark].map((color) => (
+        {[colors.surfaceAlt, colors.heat1, colors.heat2, colors.green, colors.greenDark].map((color) => (
           <View key={color} style={[styles.legendCell, { backgroundColor: color }]} />
         ))}
         <Text style={type.tiny}>MORE</Text>
@@ -56,9 +56,11 @@ export function StreakHeatmap({ days }: { days: { day: string; xp: number }[] })
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() =>
+  StyleSheet.create({
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   cell: { width: 30, height: 30, borderRadius: radius.sm },
   legend: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: spacing.md },
   legendCell: { width: 12, height: 12, borderRadius: 3 },
-});
+  }),
+);

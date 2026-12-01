@@ -1,9 +1,31 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
-import { colors, radius, spacing, type } from '../theme';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { colors, radius, spacing, type, themed } from '../theme';
 import type { Challenge } from '../types';
 import { CodeBlock } from './ui';
 import { CodeEditor } from './CodeEditor';
+import { play } from '../feedback';
+
+/** On web, pressing 1-9 (or A-I) picks the matching option. Ignored while typing in a field. */
+function useNumberKeys(count: number, onPick: (index: number) => void, disabled?: boolean) {
+  useEffect(() => {
+    if (Platform.OS !== 'web' || typeof window === 'undefined' || disabled) return;
+    const handler = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)) return;
+      if (event.metaKey || event.ctrlKey || event.altKey) return;
+      let index = -1;
+      if (/^[1-9]$/.test(event.key)) index = Number(event.key) - 1;
+      else if (/^[a-i]$/i.test(event.key)) index = event.key.toLowerCase().charCodeAt(0) - 97;
+      if (index >= 0 && index < count) {
+        event.preventDefault();
+        onPick(index);
+      }
+    };
+    window.addEventListener('keydown', handler);
+    return () => window.removeEventListener('keydown', handler);
+  }, [count, onPick, disabled]);
+}
 
 export function QuestionCard({
   challenge,
@@ -100,19 +122,29 @@ function Mcq({
   disabled?: boolean;
 }) {
   const [picked, setPicked] = useState<string | null>(null);
+  const options = challenge.options ?? [];
+  const pick = useCallback(
+    (index: number) => {
+      const option = options[index];
+      if (!option) return;
+      play('tap');
+      setPicked(option.id);
+      onChange({ optionId: option.id }, true);
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [challenge.id, onChange],
+  );
+  useNumberKeys(options.length, pick, disabled);
   return (
     <View style={{ gap: spacing.sm }}>
-      {(challenge.options ?? []).map((option, index) => (
+      {options.map((option, index) => (
         <OptionButton
           key={option.id}
           index={index}
           label={option.text}
           selected={picked === option.id}
           disabled={disabled}
-          onPress={() => {
-            setPicked(option.id);
-            onChange({ optionId: option.id }, true);
-          }}
+          onPress={() => pick(index)}
         />
       ))}
     </View>
@@ -129,6 +161,17 @@ function TrueFalse({
   disabled?: boolean;
 }) {
   const [value, setValue] = useState<boolean | null>(null);
+  const choose = useCallback(
+    (index: number) => {
+      const option = index === 0;
+      play('tap');
+      setValue(option);
+      onChange({ value: option }, true);
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [challenge.id, onChange],
+  );
+  useNumberKeys(2, choose, disabled);
   return (
     <View style={{ gap: spacing.md }}>
       <Text style={[type.body, { fontSize: 16 }]}>{challenge.statement}</Text>
@@ -137,15 +180,15 @@ function TrueFalse({
           <Pressable
             key={String(option)}
             disabled={disabled}
-            onPress={() => {
-              setValue(option);
-              onChange({ value: option }, true);
-            }}
+            accessibilityRole="button"
+            accessibilityLabel={option ? 'True' : 'False'}
+            accessibilityState={{ selected: value === option }}
+            onPress={() => choose(option ? 0 : 1)}
             style={[
               styles.tfButton,
               value === option && {
                 borderColor: option ? colors.green : colors.red,
-                backgroundColor: option ? '#DDF4FF' : colors.redSoft,
+                backgroundColor: option ? colors.greenSoft : colors.redSoft,
               },
             ]}
           >
@@ -208,7 +251,7 @@ function FillBlank({
                       key={partIndex}
                       disabled={disabled}
                       onPress={() => setActive(index)}
-                      style={[styles.blank, active === index && { borderColor: colors.blue }, values[index] ? { backgroundColor: '#DDF4FF' } : null]}
+                      style={[styles.blank, active === index && { borderColor: colors.blue }, values[index] ? { backgroundColor: colors.greenSoft } : null]}
                     >
                       <Text style={styles.blankLabel}>{values[index] || ' '}</Text>
                     </Pressable>
@@ -343,7 +386,7 @@ function MatchQuestion({
               style={[
                 styles.matchCard,
                 selectedLeft === item && { borderColor: colors.blue },
-                pairs[item] && { backgroundColor: '#DDF4FF', borderColor: colors.green },
+                pairs[item] && { backgroundColor: colors.greenSoft, borderColor: colors.green },
               ]}
             >
               <Text style={styles.matchCode}>{item}</Text>
@@ -411,7 +454,7 @@ function BugQuestion({
             key={fix.id}
             disabled={disabled}
             onPress={() => setFixId(fix.id)}
-            style={[styles.lineOption, fixId === fix.id && { borderColor: colors.green, backgroundColor: '#DDF4FF' }]}
+            style={[styles.lineOption, fixId === fix.id && { borderColor: colors.green, backgroundColor: colors.greenSoft }]}
           >
             <Text style={styles.templateText}>{fix.text}</Text>
           </Pressable>
@@ -459,7 +502,8 @@ function FrqQuestion({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() =>
+  StyleSheet.create({
   option: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -468,7 +512,7 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     borderRadius: radius.md,
     padding: spacing.md,
-    backgroundColor: colors.white,
+    backgroundColor: colors.card,
   },
   optionBadge: {
     width: 28,
@@ -487,7 +531,7 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     borderRadius: radius.md,
     paddingVertical: spacing.lg,
-    backgroundColor: colors.white,
+    backgroundColor: colors.card,
   },
   templateBox: {
     gap: 4,
@@ -520,7 +564,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.sm,
     borderWidth: 2,
     borderColor: colors.borderStrong,
-    backgroundColor: colors.white,
+    backgroundColor: colors.card,
   },
   tokenLabel: { fontFamily: 'monospace', fontSize: 14, color: colors.text },
   lineOption: {
@@ -536,7 +580,7 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     borderRadius: radius.sm,
     padding: spacing.sm,
-    backgroundColor: colors.white,
+    backgroundColor: colors.card,
     gap: 4,
     minHeight: 54,
     justifyContent: 'center',
@@ -548,4 +592,5 @@ const styles = StyleSheet.create({
     padding: spacing.md,
     gap: 2,
   },
-});
+  }),
+);

@@ -3,8 +3,8 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { api, ApiError } from '../../src/api';
 import { CodeEditor } from '../../src/components/CodeEditor';
-import { Button, Card, Chip, ErrorNote, Loading, Pill, Screen } from '../../src/components/ui';
-import { colors, radius, spacing, type } from '../../src/theme';
+import { Button, Card, Chip, ErrorNote, Loading, Pill, Screen, ScreenError } from '../../src/components/ui';
+import { colors, radius, spacing, type, themed } from '../../src/theme';
 import type { Problem, SubmitResponse } from '../../src/types';
 
 const LANGUAGE_LABEL: Record<string, string> = {
@@ -21,6 +21,7 @@ export default function ProblemScreen() {
   const [source, setSource] = useState('');
   const [result, setResult] = useState<SubmitResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [errorStatus, setErrorStatus] = useState(0);
   const [busy, setBusy] = useState(false);
   const [showEditorial, setShowEditorial] = useState(false);
   const [invite, setInvite] = useState<string | null>(null);
@@ -34,6 +35,7 @@ export default function ProblemScreen() {
       setSource(payload.starterCode?.[payload.contestLanguage ?? 'python'] ?? payload.starterCode?.python ?? '');
       setShowEditorial(Boolean(payload.editorialUnlocked && payload.editorial));
     } catch (caught) {
+      setErrorStatus(caught instanceof ApiError ? caught.status : 0);
       setError(caught instanceof ApiError ? caught.message : 'Could not load that problem.');
     }
   }, [id]);
@@ -72,7 +74,7 @@ export default function ProblemScreen() {
     }
   }
 
-  if (error && !problem) return <Screen><ErrorNote message={error} onRetry={load} /></Screen>;
+  if (error && !problem) return <ScreenError message={error} status={errorStatus} onRetry={load} />;
   if (!problem) return <Loading label="Loading the problem…" />;
 
   return (
@@ -182,9 +184,11 @@ export default function ProblemScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() =>
+  StyleSheet.create({
   sample: { backgroundColor: colors.surface, borderRadius: radius.md, padding: spacing.md, gap: 2 },
   mono: { fontFamily: 'monospace', fontSize: 13, color: colors.text, marginBottom: 4 },
   resultHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   outcome: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-});
+  }),
+);

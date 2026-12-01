@@ -14,10 +14,12 @@ import {
   completedLessonIds,
   getStats,
   grantHeart,
+  levelFor,
   recordActivity,
   recordAttempt,
   reviewQueue,
   spendHeart,
+  today,
 } from '../progress.js';
 
 export const learnRouter = Router();
@@ -33,13 +35,15 @@ const TYPE_RAMP: Record<string, number> = {
   frq: 4,
 };
 
-type SessionMode = 'lesson' | 'review' | 'practice' | 'test';
+type SessionMode = 'lesson' | 'review' | 'practice' | 'test' | 'daily';
 
 /** Test out: this many wrong answers ends the test. */
 export const TEST_MAX_MISTAKES = 3;
 const TEST_QUESTIONS = 8;
 const PRACTICE_QUESTIONS = 8;
 const TEST_OUT_XP = 30;
+const DAILY_QUESTIONS = 5;
+export const DAILY_BONUS_XP = 25;
 
 interface SessionState {
   mode: SessionMode;
@@ -70,6 +74,61 @@ function shuffle<T>(items: T[]): T[] {
     [copy[i], copy[j]] = [copy[j] as T, copy[i] as T];
   }
   return copy;
+}
+
+/** Deterministic shuffle, so everyone's daily challenge stays the same all day. */
+function seededShuffle<T>(items: T[], seedText: string): T[] {
+  let seed = 2166136261;
+  for (let i = 0; i < seedText.length; i += 1) seed = Math.imul(seed ^ seedText.charCodeAt(i), 16777619);
+  const random = () => {
+    seed = (seed + 0x6d2b79f5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  const copy = [...items];
+  for (let i = copy.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j] as T, copy[i] as T];
+  }
+  return copy;
+}
+
+/** Whether today's daily bonus is claimed, and how many days in a row it has been. */
+export async function dailyStatus(userId: string): Promise<{ date: string; done: boolean; streak: number }> {
+  const rows = await query<{ day: string }>(
+    `SELECT DISTINCT to_char(created_at::date, 'YYYY-MM-DD') AS day FROM xp_events
+      WHERE user_id = $1 AND source = 'daily-bonus' AND created_at >= CURRENT_DATE - interval '400 days'
+      ORDER BY day DESC`,
+    [userId],
+  );
+  const todayRow = await queryOne<{ day: string }>("SELECT to_char(CURRENT_DATE, 'YYYY-MM-DD') AS day");
+  const date = todayRow?.day ?? today();
+  const days = new Set(rows.map((row) => row.day));
+  const done = days.has(date);
+  let streak = 0;
+  const cursor = new Date(`${date}T00:00:00Z`);
+  if (!done) cursor.setUTCDate(cursor.getUTCDate() - 1);
+  while (days.has(cursor.toISOString().slice(0, 10))) {
+    streak += 1;
+    cursor.setUTCDate(cursor.getUTCDate() - 1);
+  }
+  return { date, done, streak };
+}
+
+/** Today's daily questions: tap-style questions from finished lessons (or the first lesson for newcomers). */
+async function dailyPool(userId: string): Promise<{ challenges: Challenge[]; skills: string[] }> {
+  const content = await getContent();
+  const completed = await completedLessonIds(userId);
+  const track = content.learnTracks[0];
+  let lessonIds = [...completed];
+  if (lessonIds.length === 0 && track?.skills[0]?.lessons[0]) lessonIds = [track.skills[0].lessons[0]];
+  const challenges = lessonIds
+    .flatMap((lessonId) => content.lessons.get(lessonId)?.challenges ?? [])
+    .filter((challenge) => challenge.type !== 'frq');
+  const skillIds = new Set(lessonIds.map((lessonId) => content.lessons.get(lessonId)?.skillId).filter(Boolean));
+  const skills = (track?.skills ?? []).filter((skill) => skillIds.has(skill.id)).map((skill) => skill.title);
+  return { challenges, skills };
 }
 
 interface SessionRow {
@@ -348,6 +407,59 @@ learnRouter.get(
   }),
 );
 
+learnRouter.get(
+  '/daily',
+  requireAuth,
+  wrap(async (req, res) => {
+    const user = currentUser(req);
+    const status = await dailyStatus(user.id);
+    const pool = await dailyPool(user.id);
+    res.json({
+      ...status,
+      bonusXp: DAILY_BONUS_XP,
+      questions: Math.min(DAILY_QUESTIONS, pool.challenges.length),
+      skills: pool.skills.slice(-3),
+    });
+  }),
+);
+
+/**
+ * Daily challenge: five quick questions, the same all day. No hearts at risk; the first finish of
+ * the day pays a bonus and extends the daily streak. Replays are allowed but pay no bonus.
+ */
+learnRouter.post(
+  '/daily/start',
+  requireAuth,
+  wrap(async (req, res) => {
+    const user = currentUser(req);
+    const status = await dailyStatus(user.id);
+    const pool = await dailyPool(user.id);
+    if (pool.challenges.length === 0) throw new HttpError(409, 'There are no daily questions yet.');
+    const picked = seededShuffle(pool.challenges, `${user.id}:${status.date}`).slice(0, DAILY_QUESTIONS);
+    const ordered = picked.sort((a, b) => (TYPE_RAMP[a.type] ?? 0) - (TYPE_RAMP[b.type] ?? 0));
+    const state: SessionState = {
+      mode: 'daily',
+      lessonId: `daily:${status.date}`,
+      queue: ordered.map((challenge) => challenge.id),
+      index: 0,
+      total: ordered.length,
+      mistakes: 0,
+      xp: 0,
+      requeued: [],
+    };
+    const row = await createSession(user.id, state);
+    const stats = await getStats(user.id);
+    res.status(201).json({
+      sessionId: row.id,
+      mode: 'daily',
+      lesson: null,
+      challenge: publicChallenge(ordered[0] as Challenge),
+      progress: { solved: 0, total: ordered.length, hearts: stats.hearts },
+      daily: { ...status, bonusXp: DAILY_BONUS_XP, skills: pool.skills.slice(-3) },
+    });
+  }),
+);
+
 /**
  * Practice: questions from finished lessons, weakest first. No hearts are lost,
  * correct answers earn half XP and finishing refills a heart.
@@ -559,7 +671,11 @@ learnRouter.post(
       state.skipped = (state.skipped ?? 0) + 1;
     } else if (graded.correct) {
       const earned =
-        state.mode === 'test' ? 0 : state.mode === 'practice' ? Math.ceil(challengeXp(challenge) / 2) : challengeXp(challenge);
+        state.mode === 'test'
+          ? 0
+          : state.mode === 'practice' || state.mode === 'daily'
+            ? Math.ceil(challengeXp(challenge) / 2)
+            : challengeXp(challenge);
       if (earned > 0) {
         state.xp += earned;
         await addXp(user.id, earned, state.mode, state.mode === 'lesson' ? state.lessonId : undefined);
@@ -582,6 +698,7 @@ learnRouter.post(
 
     if (done) {
       let bonusXp = 0;
+      let dailyResult: { bonus: number; date: string; done: boolean; streak: number } | null = null;
       const misses = state.mistakes + (state.skipped ?? 0);
       const answered = state.mode === 'test' ? Math.max(1, state.index) : state.total;
       const accuracy = answered === 0 ? 1 : Math.max(0, (answered - misses) / answered);
@@ -629,6 +746,14 @@ learnRouter.post(
         );
       } else if (state.mode === 'review' || state.mode === 'practice') {
         await grantHeart(user.id, 1);
+      } else if (state.mode === 'daily') {
+        await grantHeart(user.id, 1);
+        const before = await dailyStatus(user.id);
+        if (!before.done) {
+          bonusXp = DAILY_BONUS_XP;
+          await addXp(user.id, DAILY_BONUS_XP, 'daily-bonus');
+        }
+        dailyResult = { bonus: bonusXp, ...(await dailyStatus(user.id)) };
       }
       const afterStreak = await recordActivity(user.id);
       const badges = await evaluateBadgesSafe(user.id);
@@ -636,8 +761,16 @@ learnRouter.post(
         row.id,
         JSON.stringify(state),
       ]);
+      const finalStats = await getStats(user.id);
+      const finalLevel = levelFor(finalStats.xp);
+      const earnedThisSession = state.xp + bonusXp;
+      const todayXpRow = await queryOne<{ total: number }>(
+        `SELECT COALESCE(SUM(amount), 0)::int AS total FROM xp_events WHERE user_id = $1 AND created_at::date = CURRENT_DATE`,
+        [user.id],
+      );
+      const todayXp = Number(todayXpRow?.total ?? 0);
       summary = {
-        xpEarned: state.xp + bonusXp,
+        xpEarned: earnedThisSession,
         accuracy,
         mistakes: state.mistakes,
         skipped: state.skipped ?? 0,
@@ -646,7 +779,19 @@ learnRouter.post(
         skillId: state.skillId,
         streak: afterStreak.streak,
         newBadges: badgeTitles(badges),
-        hearts: (await getStats(user.id)).hearts,
+        hearts: finalStats.hearts,
+        level: {
+          before: levelFor(Math.max(0, finalStats.xp - earnedThisSession)).level,
+          after: finalLevel.level,
+          title: finalLevel.title,
+          progress: finalLevel.progress,
+        },
+        daily: dailyResult ?? undefined,
+        dailyGoal: {
+          goal: user.dailyGoalXp,
+          todayXp,
+          justReached: todayXp >= user.dailyGoalXp && todayXp - earnedThisSession < user.dailyGoalXp,
+        },
       };
     } else {
       await query('UPDATE lesson_sessions SET state = $2::jsonb WHERE id = $1', [row.id, JSON.stringify(state)]);

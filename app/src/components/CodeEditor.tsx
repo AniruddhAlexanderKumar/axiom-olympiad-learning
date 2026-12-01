@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
-import { colors, radius, spacing, type } from '../theme';
+import { colors, radius, spacing, type, themed } from '../theme';
 
 const SYMBOLS = ['    ', ':', '(', ')', '[', ']', '{', '}', '"', "'", '=', '<', '>', '+', '-', '_'];
 
@@ -81,7 +81,8 @@ export function CodeEditor({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() =>
+  StyleSheet.create({
   wrapper: {
     borderRadius: radius.md,
     overflow: 'hidden',
@@ -119,4 +120,5 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   symbolLabel: { color: '#CBD5F5', fontFamily: 'monospace', fontSize: 13 },
-});
+  }),
+);

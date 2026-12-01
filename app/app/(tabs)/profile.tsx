@@ -1,6 +1,6 @@
 import React, { useCallback, useState } from 'react';
 import { router, useFocusEffect } from 'expo-router';
-import { StyleSheet, Text, TextInput, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { api, ApiError } from '../../src/api';
 import { useAuth } from '../../src/auth';
 import { StreakHeatmap } from '../../src/components/StreakHeatmap';
@@ -16,8 +16,11 @@ import {
   SectionTitle,
   StatTile,
 } from '../../src/components/ui';
-import { colors, radius, spacing, type } from '../../src/theme';
+import { colors, radius, spacing, type, themed } from '../../src/theme';
 import type { Badge, Overview } from '../../src/types';
+import { useTheme } from '../../src/themeContext';
+import { isSoundOn, setSoundOn } from '../../src/feedback';
+import { downloadReminder, formatHour, openGoogleCalendar } from '../../src/reminders';
 
 interface FriendChallenge {
   code: string;
@@ -29,6 +32,8 @@ interface FriendChallenge {
   winnerId: string | null;
 }
 
+const REMINDER_HOURS = [8, 12, 17, 19, 21];
+
 const GOALS = [
   { id: 20, label: 'Casual · 20 XP' },
   { id: 50, label: 'Regular · 50 XP' },
@@ -37,6 +42,10 @@ const GOALS = [
 
 export default function ProfileScreen() {
   const { user, signOut, refresh } = useAuth();
+  const theme = useTheme();
+  const [sound, setSound] = useState(isSoundOn);
+  const [reminderHour, setReminderHour] = useState(19);
+  const [reminderNote, setReminderNote] = useState<string | null>(null);
   const [data, setData] = useState<Overview | null>(null);
   const [badges, setBadges] = useState<Badge[]>([]);
   const [races, setRaces] = useState<FriendChallenge[]>([]);
@@ -177,16 +186,80 @@ export default function ProfileScreen() {
       </View>
 
       <View>
-        <SectionTitle title={`Badges · ${data.badgesEarned}/${data.badgesTotal}`} />
-        <View style={styles.badgeGrid}>
-          {badges.map((badge) => (
-            <View key={badge.id} style={[styles.badge, !badge.earned && { opacity: 0.4 }]}>
-              <Text style={{ fontSize: 24 }}>{badge.earned ? badge.icon : '🔒'}</Text>
-              <Text style={[type.tiny, { textAlign: 'center' }]}>{badge.title.toUpperCase()}</Text>
-              <Text style={[type.small, { textAlign: 'center', fontSize: 11 }]}>{badge.description}</Text>
+        <SectionTitle
+          title={`Achievements · ${data.badgesEarned}/${data.badgesTotal}`}
+          action={
+            <Pressable accessibilityRole="link" onPress={() => router.push('/achievements')} hitSlop={8}>
+              <Text style={[type.small, { color: colors.blue, fontWeight: '800' }]}>See all ›</Text>
+            </Pressable>
+          }
+        />
+        <Pressable accessibilityRole="button" accessibilityLabel="Open achievements" onPress={() => router.push('/achievements')}>
+          <Card style={{ gap: spacing.md }}>
+            <View style={styles.badgeStrip}>
+              {[...badges].sort((a, b) => Number(b.earned) - Number(a.earned)).slice(0, 8).map((badge) => (
+                <View key={badge.id} style={[styles.badgeDot, badge.earned && styles.badgeDotEarned]}>
+                  <Text style={{ fontSize: 18, opacity: badge.earned ? 1 : 0.3 }}>{badge.icon}</Text>
+                </View>
+              ))}
             </View>
-          ))}
-        </View>
+            <ProgressBar value={data.badgesEarned / Math.max(1, data.badgesTotal)} color={colors.yellow} height={8} />
+            <Text style={type.small}>
+              {data.badgesEarned === 0
+                ? 'Finish your first lesson to unlock your first badge.'
+                : `${data.badgesEarned} unlocked. Tap to see what is next.`}
+            </Text>
+          </Card>
+        </Pressable>
+      </View>
+
+      <Pressable accessibilityRole="button" accessibilityLabel="Open friends" onPress={() => router.push('/(tabs)/leagues?tab=friends')}>
+        <Card style={styles.linkCard}>
+          <Text style={{ fontSize: 28 }}>🤝</Text>
+          <View style={{ flex: 1 }}>
+            <Text style={type.heading}>Friends</Text>
+            <Text style={type.small}>Follow friends by code and race them on a weekly leaderboard.</Text>
+          </View>
+          <Text style={[type.title, { color: colors.blue }]}>›</Text>
+        </Card>
+      </Pressable>
+
+      <View>
+        <SectionTitle title="Daily reminder" />
+        <Card style={{ gap: spacing.md }}>
+          <Text style={type.small}>
+            Add a repeating event to your calendar so you never break your streak. Pick a time:
+          </Text>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
+            {REMINDER_HOURS.map((hour) => (
+              <Chip key={hour} label={formatHour(hour)} active={reminderHour === hour} tone={colors.purple} onPress={() => setReminderHour(hour)} />
+            ))}
+          </View>
+          <View style={{ flexDirection: 'row', gap: spacing.sm, flexWrap: 'wrap' }}>
+            <Button
+              label="Google Calendar"
+              small
+              style={{ flexGrow: 1 }}
+              onPress={() => {
+                openGoogleCalendar(reminderHour);
+                setReminderNote('Google Calendar opened in a new tab. Save the event there.');
+              }}
+            />
+            {Platform.OS === 'web' ? (
+              <Button
+                label="Apple / Outlook (.ics)"
+                variant="secondary"
+                small
+                style={{ flexGrow: 1 }}
+                onPress={() => {
+                  downloadReminder(reminderHour);
+                  setReminderNote('Downloaded zumi-daily-reminder.ics. Open it to add the reminder.');
+                }}
+              />
+            ) : null}
+          </View>
+          {reminderNote ? <Text style={[type.small, { color: colors.greenDark }]}>{reminderNote}</Text> : null}
+        </Card>
       </View>
 
       <View>
@@ -292,6 +365,50 @@ export default function ProfileScreen() {
             </View>
           </View>
 
+          <View style={{ gap: 6 }}>
+            <Text style={type.tiny}>APPEARANCE</Text>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
+              {(
+                [
+                  ['system', '🖥️ System'],
+                  ['light', '☀️ Light'],
+                  ['dark', '🌙 Dark'],
+                ] as const
+              ).map(([id, label]) => (
+                <Chip
+                  key={id}
+                  label={label}
+                  active={theme.preference === id}
+                  tone={colors.blue}
+                  onPress={() => theme.setPreference(id)}
+                />
+              ))}
+            </View>
+          </View>
+
+          <View style={{ gap: 6 }}>
+            <Text style={type.tiny}>SOUND EFFECTS</Text>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
+              {(
+                [
+                  [true, '🔊 On'],
+                  [false, '🔇 Off'],
+                ] as const
+              ).map(([on, label]) => (
+                <Chip
+                  key={label}
+                  label={label}
+                  active={sound === on}
+                  tone={colors.orange}
+                  onPress={() => {
+                    setSoundOn(on);
+                    setSound(on);
+                  }}
+                />
+              ))}
+            </View>
+          </View>
+
           {message ? <Text style={[type.small, { color: colors.greenDark }]}>{message}</Text> : null}
           {error ? <Text style={[type.small, { color: colors.redDark }]}>{error}</Text> : null}
         </Card>
@@ -379,13 +496,18 @@ export default function ProfileScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() =>
+  StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   avatar: { width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center' },
   avatarLabel: { color: colors.white, fontSize: 24, fontWeight: '800' },
   statsRow: { flexDirection: 'row', justifyContent: 'space-around' },
   rowBetween: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   badgeGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  badgeStrip: { flexDirection: 'row', gap: 4, justifyContent: 'space-between' },
+  badgeDot: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surfaceAlt },
+  badgeDotEarned: { backgroundColor: colors.orangeSoft, borderWidth: 2, borderColor: colors.yellow },
+  linkCard: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   badge: {
     width: 102,
     alignItems: 'center',
@@ -404,4 +526,5 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     color: colors.text,
   },
-});
+  }),
+);

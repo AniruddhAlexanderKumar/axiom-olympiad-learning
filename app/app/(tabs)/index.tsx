@@ -3,7 +3,7 @@ import { useFocusEffect, router } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 import { api, ApiError } from '../../src/api';
 import { useAuth } from '../../src/auth';
-import { Mascot } from '../../src/components/Mascot';
+import { OwlBubble } from '../../src/components/OwlBubble';
 import { StreakHeatmap } from '../../src/components/StreakHeatmap';
 import {
   Button,
@@ -17,7 +17,7 @@ import {
   SectionTitle,
   StatTile,
 } from '../../src/components/ui';
-import { colors, radius, spacing, type } from '../../src/theme';
+import { colors, radius, spacing, type, themed } from '../../src/theme';
 import type { Overview } from '../../src/types';
 
 export default function HomeScreen() {
@@ -53,7 +53,22 @@ export default function HomeScreen() {
   const { stats, league } = data;
   const goalProgress = stats.dailyGoalXp > 0 ? stats.todayXp / stats.dailyGoalXp : 0;
   const goalDone = stats.todayXp >= stats.dailyGoalXp;
-  const greeting = new Date().getHours() < 12 ? 'Good morning' : new Date().getHours() < 18 ? 'Good afternoon' : 'Good evening';
+  const hour = new Date().getHours();
+  const greeting = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
+  const daily = data.daily;
+  const activeToday = data.activeToday ?? stats.todayXp > 0;
+  const atRisk = stats.streak > 0 && !activeToday;
+  const coach = coachMessage({
+    streak: stats.streak,
+    atRisk,
+    goalDone,
+    todayXp: stats.todayXp,
+    goal: stats.dailyGoalXp,
+    totalXp: stats.xp,
+    dailyDone: Boolean(daily?.done),
+    hearts: stats.hearts,
+    hour,
+  });
 
   return (
     <Screen>
@@ -65,8 +80,9 @@ export default function HomeScreen() {
             {stats.level.title} · Level {stats.level.level}
           </Text>
         </View>
-        <Mascot mood={goalDone ? 'cheer' : 'idle'} size={64} />
       </View>
+
+      <OwlBubble message={coach.text} mood={coach.mood} tone={coach.tone} />
 
       <Card>
         <View style={styles.rowBetween}>
@@ -91,7 +107,7 @@ export default function HomeScreen() {
           </Text>
         </View>
         <View style={{ height: spacing.sm }} />
-        <ProgressBar value={goalProgress} color={goalDone ? colors.green : colors.blue} />
+        <ProgressBar value={goalProgress} color={goalDone ? colors.success : colors.blue} />
         <View style={{ height: spacing.md }} />
         <View style={styles.statsRow}>
           <StatTile label="Total XP" value={String(stats.xp)} accent={colors.yellow} />
@@ -122,6 +138,29 @@ export default function HomeScreen() {
         />
       </Card>
 
+      {daily ? (
+        <Card style={[styles.dailyCard, daily.done && { borderColor: colors.success }]}>
+          <View style={styles.rowBetween}>
+            <Text style={type.tiny}>☀️ DAILY CHALLENGE</Text>
+            {daily.streak > 0 ? <Pill label={`🗓️ ${daily.streak} DAY${daily.streak === 1 ? '' : 'S'}`} color={colors.orange} /> : null}
+          </View>
+          <Text style={[type.title, { marginTop: spacing.xs }]}>
+            {daily.done ? 'Done for today ✓' : `5 quick questions · +${daily.bonusXp} XP`}
+          </Text>
+          <Text style={type.small}>
+            {daily.done
+              ? 'Come back tomorrow for a new set and keep your daily streak going.'
+              : 'The same set all day. No hearts at risk, and finishing refills one.'}
+          </Text>
+          <View style={{ height: spacing.md }} />
+          <Button
+            label={daily.done ? 'Play again (no bonus)' : 'Start daily challenge'}
+            variant={daily.done ? 'secondary' : 'primary'}
+            onPress={() => router.push('/lesson/daily')}
+          />
+        </Card>
+      ) : null}
+
       <View style={{ flexDirection: 'row', gap: spacing.md }}>
         <Card style={{ flex: 1 }}>
           <Text style={type.tiny}>REVIEW DUE</Text>
@@ -151,11 +190,12 @@ export default function HomeScreen() {
         <SectionTitle title="Daily quests" />
         <Card style={{ gap: spacing.md }}>
           <Quest
-            label="Earn 50 XP today"
-            value={Math.min(1, stats.todayXp / 50)}
-            done={stats.todayXp >= 50}
+            label={`Reach your daily goal (${stats.dailyGoalXp} XP)`}
+            value={Math.min(1, goalProgress)}
+            done={goalDone}
           />
-          <Quest label="Finish one lesson" value={data.nextLesson ? 0 : 1} done={!data.nextLesson} />
+          <Quest label="Finish a lesson today" value={(data.lessonsToday ?? 0) > 0 ? 1 : 0} done={(data.lessonsToday ?? 0) > 0} />
+          {daily ? <Quest label="Complete the daily challenge" value={daily.done ? 1 : 0} done={daily.done} /> : null}
           <Quest
             label="Clear your review queue"
             value={data.reviewDue === 0 ? 1 : 0}
@@ -214,9 +254,44 @@ function Quest({ label, value, done }: { label: string; value: number; done: boo
         <Text style={type.body}>{done ? '✅ ' : ''}{label}</Text>
         <Text style={type.small}>{done ? 'Done' : `${Math.round(value * 100)}%`}</Text>
       </View>
-      <ProgressBar value={done ? 1 : value} height={8} color={done ? colors.green : colors.orange} />
+      <ProgressBar value={done ? 1 : value} height={8} color={done ? colors.success : colors.orange} />
     </View>
   );
+}
+
+type CoachInput = {
+  streak: number;
+  atRisk: boolean;
+  goalDone: boolean;
+  todayXp: number;
+  goal: number;
+  totalXp: number;
+  dailyDone: boolean;
+  hearts: number;
+  hour: number;
+};
+
+/** What Zumi says on Home. The most urgent thing wins. */
+function coachMessage(input: CoachInput): {
+  text: string;
+  mood: 'idle' | 'happy' | 'cheer' | 'sad' | 'think';
+  tone: 'default' | 'warning' | 'success';
+} {
+  if (input.totalXp === 0) return { text: "Hoot! Let's write your first line of Python. It takes two minutes.", mood: 'happy', tone: 'default' };
+  if (input.atRisk) {
+    const late = input.hour >= 18;
+    return {
+      text: `Your ${input.streak}-day streak ${late ? 'ends at midnight' : 'needs you today'}! One quick lesson keeps it alive.`,
+      mood: 'sad',
+      tone: 'warning',
+    };
+  }
+  if (input.goalDone && input.dailyDone) return { text: 'Daily goal and daily challenge both done. You are on fire! 🔥', mood: 'cheer', tone: 'success' };
+  if (input.goalDone) return { text: 'Daily goal smashed! Try the daily challenge for a bonus.', mood: 'cheer', tone: 'success' };
+  if (input.hearts === 0) return { text: 'Out of hearts? Practice is free and wins one back.', mood: 'think', tone: 'default' };
+  const left = Math.max(0, input.goal - input.todayXp);
+  if (input.todayXp > 0) return { text: `Nice start! ${left} XP to go for today's goal.`, mood: 'happy', tone: 'default' };
+  return { text: `Ready when you are. ${input.goal} XP today keeps your streak growing.`, mood: 'idle', tone: 'default' };
 }
 
 function minutesUntil(iso: string): number {
@@ -227,7 +302,9 @@ function capitalise(value: string): string {
   return value.charAt(0).toUpperCase() + value.slice(1);
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() =>
+  StyleSheet.create({
+  dailyCard: { borderWidth: 2, borderColor: colors.orange },
   header: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   rowBetween: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   statsRow: { flexDirection: 'row', justifyContent: 'space-around' },
@@ -240,4 +317,5 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
     backgroundColor: colors.surface,
   },
-});
+  }),
+);

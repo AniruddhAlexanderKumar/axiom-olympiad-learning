@@ -14,3 +14,4 @@ coverage/
 .scaffold.log
 .scaffold.sh
 *.tsbuildinfo
+.neon

@@ -3,7 +3,7 @@ import { useFocusEffect, router } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 import { api, ApiError } from '../../src/api';
 import { useAuth } from '../../src/auth';
-import { OwlBubble } from '../../src/components/OwlBubble';
+import { MascotBubble } from '../../src/components/MascotBubble';
 import { StreakHeatmap } from '../../src/components/StreakHeatmap';
 import {
   Button,
@@ -82,7 +82,7 @@ export default function HomeScreen() {
         </View>
       </View>
 
-      <OwlBubble message={coach.text} mood={coach.mood} tone={coach.tone} />
+      <MascotBubble message={coach.text} mood={coach.mood} tone={coach.tone} />
 
       <Card>
         <View style={styles.rowBetween}>
@@ -277,7 +277,7 @@ function coachMessage(input: CoachInput): {
   mood: 'idle' | 'happy' | 'cheer' | 'sad' | 'think';
   tone: 'default' | 'warning' | 'success';
 } {
-  if (input.totalXp === 0) return { text: "Hoot! Let's write your first line of Python. It takes two minutes.", mood: 'happy', tone: 'default' };
+  if (input.totalXp === 0) return { text: "Rawr! Let's write your first line of Python. It takes two minutes.", mood: 'happy', tone: 'default' };
   if (input.atRisk) {
     const late = input.hour >= 18;
     return {

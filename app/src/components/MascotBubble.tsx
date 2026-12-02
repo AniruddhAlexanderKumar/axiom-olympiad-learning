@@ -3,8 +3,8 @@ import { Animated, Platform, Text, View } from 'react-native';
 import { colors, radius, spacing, type } from '../theme';
 import { Mascot, type MascotMood } from './Mascot';
 
-/** Zumi with a speech bubble. The bubble pops in whenever the message changes. */
-export function OwlBubble({
+/** Zumi the dinosaur with a speech bubble. The bubble pops in whenever the message changes. */
+export function MascotBubble({
   message,
   mood = 'idle',
   size = 72,

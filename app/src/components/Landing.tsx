@@ -96,7 +96,7 @@ function Float({ children, delay = 0, distance = 6, style }: { children: React.R
 }
 
 function HeroScene({ size }: { size: number }) {
-  const owl = size * 0.62;
+  const dino = size * 0.62;
   return (
     <View style={{ width: size, height: size * 0.92, alignItems: 'center', justifyContent: 'center' }}>
       <View
@@ -109,7 +109,7 @@ function HeroScene({ size }: { size: number }) {
         }}
       />
       <View style={{ position: 'absolute', width: size * 0.6, height: size * 0.6, borderRadius: size, backgroundColor: '#CDEFFF' }} />
-      <Mascot mood="cheer" size={owl} />
+      <Mascot mood="cheer" size={dino} />
       <Float delay={0} style={{ left: 0, top: size * 0.08 }}>
         <View style={[styles.floatCard, { transform: [{ rotate: '-4deg' }] }]}>
           <Text style={styles.codeLine}>
@@ -449,7 +449,7 @@ function Helper({ wide }: { wide: boolean }) {
         <View style={{ flex: wide ? 1 : undefined, gap: spacing.md, alignItems: wide ? 'flex-start' : 'center' }}>
           <Text style={[styles.h2, { textAlign: wide ? 'left' : 'center' }]}>Meet Zumi, your study buddy</Text>
           <Text style={[styles.lead, { textAlign: wide ? 'left' : 'center' }]}>
-            Zumi the owl cheers your wins, explains every answer you get wrong and nudges you back to the questions
+            Zumi the dinosaur cheers your wins, explains every answer you get wrong and nudges you back to the questions
             you missed. Go on, give Zumi a tap.
           </Text>
         </View>

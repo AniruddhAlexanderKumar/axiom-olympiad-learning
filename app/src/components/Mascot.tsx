@@ -7,24 +7,28 @@ const useNativeDriver = Platform.OS !== 'web';
 
 export type MascotMood = 'idle' | 'happy' | 'cheer' | 'sad' | 'think';
 
-/** Zumi the owl's palette. */
-export const OWL = {
-  body: '#1CB0F6',
-  bodyDeep: '#0E8FD6',
-  wing: '#0B7FC2',
-  wingTip: '#086AA3',
-  disc: '#7FD3FB',
-  belly: '#E6F7FF',
-  feather: '#9EDCF9',
+/** Zumi the dinosaur's palette. */
+export const DINO = {
+  bodyTop: '#7BE495',
+  body: '#45C86E',
+  bodyDeep: '#2DA65A',
+  limb: '#3DBE66',
+  limbDeep: '#23914C',
+  spot: '#2A9E55',
+  belly: '#FFF4D2',
+  bellyLine: '#F1D795',
+  spike: '#FFB020',
+  spikeDeep: '#FF8A00',
   eye: '#FFFFFF',
   pupil: '#0B2540',
-  beak: '#FFB020',
-  beakDark: '#F08A00',
-  mouth: '#B4400C',
+  mouth: '#17552F',
+  mouthInside: '#8E2A1E',
   tongue: '#FF7A8A',
-  feet: '#FF9F1A',
-  blush: '#FF8CC6',
-  brow: '#075C8F',
+  tooth: '#FFFFFF',
+  claw: '#FFF8E6',
+  blush: '#FFA9C9',
+  brow: '#17552F',
+  nostril: '#1E7F42',
 };
 
 const PUPIL_OFFSET: Record<MascotMood, [number, number]> = {
@@ -35,23 +39,23 @@ const PUPIL_OFFSET: Record<MascotMood, [number, number]> = {
   think: [6, -6],
 };
 
-/** Wing rest angles in degrees: [left, right]. Positive lifts the left wing, negative lifts the right. */
-const WING_REST: Record<MascotMood, [number, number]> = {
+/** Arm rest angles in degrees: [left, right]. Positive lifts the left arm, negative lifts the right. */
+const ARM_REST: Record<MascotMood, [number, number]> = {
   idle: [0, 0],
-  happy: [0, -20],
-  cheer: [70, -70],
-  sad: [-6, 6],
-  think: [0, 74],
+  happy: [0, -30],
+  cheer: [52, -52],
+  sad: [-8, 8],
+  think: [0, 96],
 };
 
 function Eye({ cx, mood, blink, side }: { cx: number; mood: MascotMood; blink: boolean; side: 'left' | 'right' }) {
-  const cy = 86;
+  const cy = 80;
   if (mood === 'cheer') {
     // Joyful closed eyes: ^ ^
     return (
       <Path
         d={`M ${cx - 15} ${cy + 5} Q ${cx} ${cy - 13} ${cx + 15} ${cy + 5}`}
-        stroke={OWL.pupil}
+        stroke={DINO.pupil}
         strokeWidth={6}
         strokeLinecap="round"
         fill="none"
@@ -61,24 +65,24 @@ function Eye({ cx, mood, blink, side }: { cx: number; mood: MascotMood; blink: b
   if (blink) {
     return (
       <G>
-        <Circle cx={cx} cy={cy} r={24} fill={OWL.eye} opacity={0.35} />
-        <Path d={`M ${cx - 16} ${cy} Q ${cx} ${cy + 8} ${cx + 16} ${cy}`} stroke={OWL.pupil} strokeWidth={5} strokeLinecap="round" fill="none" />
+        <Circle cx={cx} cy={cy} r={22} fill={DINO.eye} opacity={0.3} />
+        <Path d={`M ${cx - 15} ${cy} Q ${cx} ${cy + 8} ${cx + 15} ${cy}`} stroke={DINO.pupil} strokeWidth={5} strokeLinecap="round" fill="none" />
       </G>
     );
   }
   const [dx, dy] = PUPIL_OFFSET[mood];
-  const pupilR = mood === 'happy' ? 13.5 : 12.5;
+  const pupilR = mood === 'happy' ? 13 : 12;
   return (
     <G>
-      <Circle cx={cx} cy={cy} r={24} fill={OWL.eye} />
-      <Circle cx={cx + dx} cy={cy + dy} r={pupilR} fill={OWL.pupil} />
-      <Circle cx={cx + dx + 4.5} cy={cy + dy - 5} r={4.6} fill="#FFFFFF" />
-      <Circle cx={cx + dx - 4} cy={cy + dy + 4.5} r={2} fill="#FFFFFF" opacity={0.85} />
+      <Circle cx={cx} cy={cy} r={22} fill={DINO.eye} />
+      <Circle cx={cx + dx} cy={cy + dy} r={pupilR} fill={DINO.pupil} />
+      <Circle cx={cx + dx + 4.5} cy={cy + dy - 5} r={4.4} fill="#FFFFFF" />
+      <Circle cx={cx + dx - 4} cy={cy + dy + 4.5} r={1.9} fill="#FFFFFF" opacity={0.85} />
       {mood === 'sad' ? (
         // Heavy upper lids make the eyes droop.
         <Path
-          d={side === 'left' ? `M ${cx - 25} ${cy - 6} Q ${cx - 4} ${cy - 30} ${cx + 25} ${cy - 16} L ${cx + 25} ${cy - 30} L ${cx - 25} ${cy - 30} Z` : `M ${cx + 25} ${cy - 6} Q ${cx + 4} ${cy - 30} ${cx - 25} ${cy - 16} L ${cx - 25} ${cy - 30} L ${cx + 25} ${cy - 30} Z`}
-          fill={OWL.disc}
+          d={side === 'left' ? `M ${cx - 23} ${cy - 5} Q ${cx - 4} ${cy - 28} ${cx + 23} ${cy - 14} L ${cx + 23} ${cy - 28} L ${cx - 23} ${cy - 28} Z` : `M ${cx + 23} ${cy - 5} Q ${cx + 4} ${cy - 28} ${cx - 23} ${cy - 14} L ${cx - 23} ${cy - 28} L ${cx + 23} ${cy - 28} Z`}
+          fill={DINO.body}
         />
       ) : null}
     </G>
@@ -86,49 +90,67 @@ function Eye({ cx, mood, blink, side }: { cx: number; mood: MascotMood; blink: b
 }
 
 function Brows({ mood }: { mood: MascotMood }) {
-  const common = { stroke: OWL.brow, strokeWidth: 5.5, strokeLinecap: 'round' as const, fill: 'none' };
+  const common = { stroke: DINO.brow, strokeWidth: 5.5, strokeLinecap: 'round' as const, fill: 'none' };
   if (mood === 'sad') {
     return (
       <G>
-        <Path d="M 50 62 Q 66 56 84 50" {...common} />
-        <Path d="M 150 62 Q 134 56 116 50" {...common} />
+        <Path d="M 52 56 Q 68 50 86 46" {...common} />
+        <Path d="M 148 56 Q 132 50 114 46" {...common} />
       </G>
     );
   }
   if (mood === 'think') {
     return (
       <G>
-        <Path d="M 54 56 L 88 58" {...common} />
-        <Path d="M 112 50 Q 129 38 148 48" {...common} />
+        <Path d="M 56 52 L 88 54" {...common} />
+        <Path d="M 112 50 Q 129 40 146 48" {...common} />
       </G>
     );
   }
   return null;
 }
 
-function Beak({ mood }: { mood: MascotMood }) {
+function Mouth({ mood }: { mood: MascotMood }) {
+  const nostrils = (
+    <G fill={DINO.nostril}>
+      <Ellipse cx={92} cy={103} rx={2.8} ry={2.1} />
+      <Ellipse cx={108} cy={103} rx={2.8} ry={2.1} />
+    </G>
+  );
   if (mood === 'cheer' || mood === 'happy') {
     return (
       <G>
-        <Path d="M 100 133 Q 89 131 90 119 L 110 119 Q 111 131 100 133 Z" fill={OWL.mouth} />
-        <Path d="M 94 127 Q 100 123 106 127 Q 104 132 100 132.5 Q 96 132 94 127 Z" fill={OWL.tongue} />
-        <Path d="M 88 108 Q 100 100 112 108 L 100 122 Z" fill={OWL.beak} />
-        <Path d="M 100 122 L 112 108 Q 108 116 100 122 Z" fill={OWL.beakDark} />
+        {nostrils}
+        <Path d="M 76 111 Q 100 116 124 111 Q 120 139 100 139 Q 80 139 76 111 Z" fill={DINO.mouthInside} />
+        <Path d="M 87 130 Q 100 121 113 130 Q 108 138 100 138 Q 92 138 87 130 Z" fill={DINO.tongue} />
+        {/* two tiny baby teeth */}
+        <Path d="M 85 112.6 L 89.5 120 L 94 113.6 Z" fill={DINO.tooth} />
+        <Path d="M 106 113.6 L 110.5 120 L 115 112.6 Z" fill={DINO.tooth} />
+        <Path d="M 76 111 Q 100 116 124 111" stroke={DINO.mouth} strokeWidth={3.5} strokeLinecap="round" fill="none" />
       </G>
     );
   }
   if (mood === 'think') {
     return (
       <G>
-        <Path d="M 92 108 Q 100 102 108 108 L 100 122 Z" fill={OWL.beak} />
-        <Path d="M 100 122 L 108 108 Q 105 116 100 122 Z" fill={OWL.beakDark} />
+        {nostrils}
+        <Path d="M 92 120 Q 103 115 114 119" stroke={DINO.mouth} strokeWidth={5} strokeLinecap="round" fill="none" />
+      </G>
+    );
+  }
+  if (mood === 'sad') {
+    return (
+      <G>
+        {nostrils}
+        <Path d="M 84 124 Q 100 112 116 124" stroke={DINO.mouth} strokeWidth={5} strokeLinecap="round" fill="none" />
       </G>
     );
   }
   return (
     <G>
-      <Path d="M 90 107 Q 100 99 110 107 L 100 124 Z" fill={OWL.beak} />
-      <Path d="M 100 124 L 110 107 Q 106 117 100 124 Z" fill={OWL.beakDark} />
+      {nostrils}
+      <Path d="M 80 113 Q 100 128 120 113" stroke={DINO.mouth} strokeWidth={5} strokeLinecap="round" fill="none" />
+      <Path d="M 89 117.5 L 92 122.5 L 95 119.4 Z" fill={DINO.tooth} />
     </G>
   );
 }
@@ -136,49 +158,71 @@ function Beak({ mood }: { mood: MascotMood }) {
 function Body({ mood, blink }: { mood: MascotMood; blink: boolean }) {
   return (
     <G>
-      <Ellipse cx={100} cy={193} rx={50} ry={6} fill="#0B2540" opacity={0.08} />
-      {/* feet */}
-      <G fill={OWL.feet}>
-        <Ellipse cx={80} cy={185} rx={12} ry={6} />
-        <Ellipse cx={120} cy={185} rx={12} ry={6} />
+      <Ellipse cx={104} cy={194} rx={58} ry={6} fill="#0B2540" opacity={0.08} />
+      {/* tail, curling out behind on the right */}
+      <Path d="M 146 128 C 180 126 196 146 200 174 C 186 180 166 183 146 181 Z" fill="url(#dinoLimb)" />
+      <G fill="url(#dinoSpike)">
+        <Path d="M 166 132 Q 178 114 186 138 Z" />
+        <Path d="M 184 145 Q 200 136 196 160 Z" />
       </G>
-      {/* ear tufts */}
-      <Path d="M 50 64 Q 34 34 38 18 Q 62 28 84 44 Z" fill={OWL.bodyDeep} />
-      <Path d="M 150 64 Q 166 34 162 18 Q 138 28 116 44 Z" fill={OWL.bodyDeep} />
+      {/* a crest of back plates running over the head */}
+      <G fill="url(#dinoSpike)">
+        <Path d="M 82 44 Q 86 12 100 0 Q 114 12 118 44 Z" />
+        <Path d="M 56 56 Q 50 26 58 12 Q 76 20 88 40 Z" />
+        <Path d="M 144 56 Q 150 26 142 12 Q 124 20 112 40 Z" />
+        <Path d="M 36 84 Q 22 60 26 44 Q 46 46 60 60 Z" />
+        <Path d="M 164 84 Q 178 60 174 44 Q 154 46 140 60 Z" />
+      </G>
+      {/* feet */}
+      <G fill={DINO.limbDeep}>
+        <Ellipse cx={76} cy={185} rx={15} ry={8} />
+        <Ellipse cx={124} cy={185} rx={15} ry={8} />
+      </G>
+      <G fill={DINO.claw}>
+        <Circle cx={67} cy={188} r={2.4} />
+        <Circle cx={76} cy={190} r={2.4} />
+        <Circle cx={85} cy={188} r={2.4} />
+        <Circle cx={115} cy={188} r={2.4} />
+        <Circle cx={124} cy={190} r={2.4} />
+        <Circle cx={133} cy={188} r={2.4} />
+      </G>
       {/* body */}
       <Path
-        d="M 100 30 C 148 30 172 68 172 114 C 172 160 142 186 100 186 C 58 186 28 160 28 114 C 28 68 52 30 100 30 Z"
-        fill="url(#owlBody)"
+        d="M 100 30 C 150 30 174 70 174 118 C 174 162 144 188 100 188 C 56 188 26 162 26 118 C 26 70 50 30 100 30 Z"
+        fill="url(#dinoBody)"
       />
-      {/* belly with feather scallops */}
-      <Ellipse cx={100} cy={150} rx={46} ry={33} fill={OWL.belly} />
-      <G stroke={OWL.feather} strokeWidth={3.2} strokeLinecap="round" fill="none">
-        <Path d="M 80 140 q 6 6 12 0" />
-        <Path d="M 108 140 q 6 6 12 0" />
-        <Path d="M 94 154 q 6 6 12 0" />
-        <Path d="M 72 158 q 5 5 10 0" />
-        <Path d="M 118 158 q 5 5 10 0" />
-        <Path d="M 86 170 q 6 5 12 0" />
-        <Path d="M 104 170 q 6 5 12 0" />
+      {/* freckle spots */}
+      <G fill={DINO.spot} opacity={0.45}>
+        <Circle cx={42} cy={100} r={6} />
+        <Circle cx={50} cy={84} r={3.6} />
+        <Circle cx={158} cy={100} r={6} />
+        <Circle cx={150} cy={84} r={3.6} />
+        <Circle cx={100} cy={48} r={4.5} />
+        <Circle cx={86} cy={44} r={2.6} />
+        <Circle cx={114} cy={44} r={2.6} />
       </G>
-      {/* facial disc */}
-      <Path
-        d="M 100 60 C 112 50 138 48 152 64 C 166 82 160 108 140 116 C 126 121 110 116 100 110 C 90 116 74 121 60 116 C 40 108 34 82 48 64 C 62 48 88 50 100 60 Z"
-        fill={OWL.disc}
-      />
+      {/* lighter muzzle */}
+      <Ellipse cx={100} cy={112} rx={34} ry={22} fill={DINO.bodyTop} opacity={0.5} />
+      {/* striped belly */}
+      <Ellipse cx={100} cy={160} rx={44} ry={26} fill={DINO.belly} />
+      <G stroke={DINO.bellyLine} strokeWidth={3.2} strokeLinecap="round" fill="none">
+        <Path d="M 66 150 Q 100 156 134 150" />
+        <Path d="M 60 163 Q 100 170 140 163" />
+        <Path d="M 70 176 Q 100 182 130 176" />
+      </G>
       {mood === 'happy' || mood === 'cheer' ? (
-        <G fill={OWL.blush} opacity={0.55}>
-          <Ellipse cx={52} cy={114} rx={10} ry={6} />
-          <Ellipse cx={148} cy={114} rx={10} ry={6} />
+        <G fill={DINO.blush} opacity={0.9}>
+          <Ellipse cx={48} cy={106} rx={10} ry={6} />
+          <Ellipse cx={152} cy={106} rx={10} ry={6} />
         </G>
       ) : null}
       <Eye cx={72} mood={mood} blink={blink} side="left" />
       <Eye cx={128} mood={mood} blink={blink} side="right" />
       <Brows mood={mood} />
-      <Beak mood={mood} />
-      {mood === 'sad' ? <Path d="M 56 114 Q 50 124 56 128 Q 62 124 56 114 Z" fill="#9BE0FF" /> : null}
+      <Mouth mood={mood} />
+      {mood === 'sad' ? <Path d="M 50 102 Q 44 112 50 116 Q 56 112 50 102 Z" fill="#9BE0FF" /> : null}
       {/* top sheen */}
-      <Path d="M 70 40 Q 100 30 128 40" stroke="#FFFFFF" strokeOpacity={0.35} strokeWidth={5} strokeLinecap="round" fill="none" />
+      <Path d="M 70 40 Q 100 30 128 40" stroke="#FFFFFF" strokeOpacity={0.4} strokeWidth={5} strokeLinecap="round" fill="none" />
     </G>
   );
 }
@@ -186,44 +230,45 @@ function Body({ mood, blink }: { mood: MascotMood; blink: boolean }) {
 function Defsets() {
   return (
     <Defs>
-      <LinearGradient id="owlBody" x1="0" y1="0" x2="0" y2="1">
-        <Stop offset="0" stopColor="#3CC1FA" />
-        <Stop offset="0.55" stopColor={OWL.body} />
-        <Stop offset="1" stopColor={OWL.bodyDeep} />
+      <LinearGradient id="dinoBody" x1="0" y1="0" x2="0" y2="1">
+        <Stop offset="0" stopColor={DINO.bodyTop} />
+        <Stop offset="0.5" stopColor={DINO.body} />
+        <Stop offset="1" stopColor={DINO.bodyDeep} />
       </LinearGradient>
-      <RadialGradient id="owlWing" cx="0.3" cy="0.2" r="0.9">
-        <Stop offset="0" stopColor="#1599DA" />
-        <Stop offset="1" stopColor={OWL.wingTip} />
+      <RadialGradient id="dinoLimb" cx="0.3" cy="0.2" r="0.9">
+        <Stop offset="0" stopColor={DINO.limb} />
+        <Stop offset="1" stopColor={DINO.limbDeep} />
       </RadialGradient>
+      <LinearGradient id="dinoSpike" x1="0" y1="0" x2="0" y2="1">
+        <Stop offset="0" stopColor="#FFC94D" />
+        <Stop offset="1" stopColor={DINO.spikeDeep} />
+      </LinearGradient>
     </Defs>
   );
 }
 
-const LEFT_WING = 'M 44 102 C 22 108 14 140 26 166 C 30 172 38 170 42 164 C 50 148 54 126 52 104 Z';
-const RIGHT_WING = 'M 156 102 C 178 108 186 140 174 166 C 170 172 162 170 158 164 C 150 148 146 126 148 104 Z';
-const WING_FEATHERS_L = 'M 30 150 q 8 -2 12 -10 M 34 162 q 7 -3 10 -10';
-const WING_FEATHERS_R = 'M 170 150 q -8 -2 -12 -10 M 166 162 q -7 -3 -10 -10';
+/** Short stubby arms: a thick rounded stroke from the shoulder with three little claws. */
+const LEFT_ARM = 'M 50 124 Q 34 128 24 144';
+const RIGHT_ARM = 'M 150 124 Q 166 128 176 144';
 
-function Wing({ side, size }: { side: 'left' | 'right'; size: number }) {
+function Arm({ side, size }: { side: 'left' | 'right'; size: number }) {
+  const claws = side === 'left' ? [[14, 147], [19, 154], [27, 156]] : [[186, 147], [181, 154], [173, 156]];
   return (
     <Svg width={size} height={size} viewBox="0 0 200 200">
-      <Defsets />
-      <Path d={side === 'left' ? LEFT_WING : RIGHT_WING} fill="url(#owlWing)" />
-      <Path
-        d={side === 'left' ? WING_FEATHERS_L : WING_FEATHERS_R}
-        stroke="#FFFFFF"
-        strokeOpacity={0.28}
-        strokeWidth={3}
-        strokeLinecap="round"
-        fill="none"
-      />
+      <Path d={side === 'left' ? LEFT_ARM : RIGHT_ARM} stroke={DINO.limbDeep} strokeWidth={21} strokeLinecap="round" fill="none" />
+      <Path d={side === 'left' ? LEFT_ARM : RIGHT_ARM} stroke={DINO.limb} strokeWidth={15} strokeLinecap="round" fill="none" />
+      <G fill={DINO.claw}>
+        {claws.map(([x, y]) => (
+          <Circle key={`${x}-${y}`} cx={x} cy={y} r={2.8} />
+        ))}
+      </G>
     </Svg>
   );
 }
 
 /**
- * Zumi, a chubby blue owl. Moods change the eyes, brows, beak and wing pose;
- * the owl bobs gently, blinks now and then, waves when happy and flaps when cheering.
+ * Zumi, a chubby baby dinosaur. Moods change the eyes, brows, mouth and arm pose;
+ * Zumi bobs gently, blinks now and then, waves when happy and pumps both arms when cheering.
  */
 export function Mascot({ mood = 'idle', size = 84, still = false }: { mood?: MascotMood; size?: number; still?: boolean }) {
   const bob = useRef(new Animated.Value(0)).current;
@@ -285,8 +330,8 @@ export function Mascot({ mood = 'idle', size = 84, still = false }: { mood?: Mas
 
   if (size <= 0) return null;
 
-  const [leftRest, rightRest] = WING_REST[mood];
-  const swing = mood === 'cheer' ? 26 : mood === 'happy' ? 24 : 0;
+  const [leftRest, rightRest] = ARM_REST[mood];
+  const swing = mood === 'cheer' ? 22 : mood === 'happy' ? 24 : 0;
   const leftAngle = flap.interpolate({ inputRange: [0, 1], outputRange: [`${leftRest}deg`, `${leftRest + (mood === 'cheer' ? swing : 0)}deg`] });
   const rightAngle = flap.interpolate({ inputRange: [0, 1], outputRange: [`${rightRest}deg`, `${rightRest - swing}deg`] });
 
@@ -296,7 +341,7 @@ export function Mascot({ mood = 'idle', size = 84, still = false }: { mood?: Mas
     <Animated.View
       accessible
       accessibilityRole="image"
-      accessibilityLabel={`Zumi the owl, ${mood === 'idle' ? 'waiting' : mood}`}
+      accessibilityLabel={`Zumi the dinosaur, ${mood === 'idle' ? 'waiting' : mood}`}
       style={{ width: size, height: size, transform: [{ translateY: bob }, { scale: pop }] }}
     >
       <View style={layer} pointerEvents="none">
@@ -305,11 +350,11 @@ export function Mascot({ mood = 'idle', size = 84, still = false }: { mood?: Mas
           <Body mood={mood} blink={blink} />
         </Svg>
       </View>
-      <Animated.View style={[layer, { transformOrigin: '24% 52%', transform: [{ rotate: leftAngle }] }]} pointerEvents="none">
-        <Wing side="left" size={size} />
+      <Animated.View style={[layer, { transformOrigin: '24% 62%', transform: [{ rotate: leftAngle }] }]} pointerEvents="none">
+        <Arm side="left" size={size} />
       </Animated.View>
-      <Animated.View style={[layer, { transformOrigin: '76% 52%', transform: [{ rotate: rightAngle }] }]} pointerEvents="none">
-        <Wing side="right" size={size} />
+      <Animated.View style={[layer, { transformOrigin: '76% 62%', transform: [{ rotate: rightAngle }] }]} pointerEvents="none">
+        <Arm side="right" size={size} />
       </Animated.View>
     </Animated.View>
   );

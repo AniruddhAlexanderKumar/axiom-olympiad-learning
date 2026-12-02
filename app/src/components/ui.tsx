@@ -202,7 +202,7 @@ export function EmptyState({
 }: {
   title: string;
   body: string;
-  /** Show an emoji instead of the owl. */
+  /** Show an emoji instead of Zumi. */
   emoji?: string;
   mood?: MascotMood;
   action?: React.ReactNode;
@@ -236,7 +236,7 @@ export function ErrorNote({ message, onRetry }: { message: string; onRetry?: () 
 }
 
 /**
- * Full-screen load failure with the owl. Locked (403) content points to Learn, missing (404)
+ * Full-screen load failure with Zumi. Locked (403) content points to Learn, missing (404)
  * content offers a way back, anything else offers a retry.
  */
 export function ScreenError({ message, status, onRetry }: { message: string; status?: number; onRetry?: () => void }) {

@@ -19,7 +19,7 @@ export default function GoalScreen() {
         <Mascot mood="happy" size={72} />
         <Text style={type.display}>What brings you here?</Text>
         <Text style={[type.body, { color: colors.textMuted }]}>
-          This sets your starting point. You can change it later in your profile.
+          This sets your starting point. You can change it later in Settings.
         </Text>
       </View>
 

@@ -1,9 +1,9 @@
 import React, { useCallback, useState } from 'react';
-import { router, useFocusEffect } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useFocusEffect } from 'expo-router';
+import { StyleSheet, Text, View } from 'react-native';
 import { api, ApiError } from '../src/api';
 import { Mascot } from '../src/components/Mascot';
-import { Card, Loading, ProgressBar, Screen, ScreenError, SectionTitle } from '../src/components/ui';
+import { BackHeader, Card, Loading, ProgressBar, Screen, ScreenError, SectionTitle } from '../src/components/ui';
 import { colors, radius, spacing, themed, type } from '../src/theme';
 import type { Badge } from '../src/types';
 
@@ -53,19 +53,13 @@ export default function AchievementsScreen() {
 
   return (
     <Screen>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Back"
-        onPress={() => (router.canGoBack() ? router.back() : router.replace('/(tabs)/profile'))}
-      >
-        <Text style={[type.small, { color: colors.blue }]}>‹ Back</Text>
-      </Pressable>
+      <BackHeader title="Achievements" fallback="/(tabs)/profile" />
 
       <View style={styles.hero}>
         <Mascot mood={earned > 0 ? 'cheer' : 'happy'} size={76} />
         <View style={{ flex: 1, gap: 4 }}>
-          <Text style={type.display} accessibilityRole="header">
-            Achievements
+          <Text style={type.title}>
+            {earned === 0 ? 'Your trophy shelf' : earned === badges.length ? 'All unlocked!' : 'Nice collection!'}
           </Text>
           <Text style={type.small}>
             {earned} of {badges.length} unlocked

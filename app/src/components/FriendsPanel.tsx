@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { router } from 'expo-router';
 import { Platform, Pressable, Share, StyleSheet, Text, TextInput, View } from 'react-native';
 import { api, ApiError } from '../api';
 import { play } from '../feedback';
@@ -37,7 +38,19 @@ function activeLabel(person: Person): string {
   return `Active ${days} days ago`;
 }
 
+interface FriendRace {
+  code: string;
+  problemId: string;
+  problemTitle?: string;
+  winnerName?: string | null;
+  creator: { id: string; name: string };
+  joiner: { id: string; name: string } | null;
+}
+
 export function FriendsPanel() {
+  const [races, setRaces] = useState<FriendRace[]>([]);
+  const [raceCode, setRaceCode] = useState('');
+  const [raceError, setRaceError] = useState<string | null>(null);
   const [data, setData] = useState<FriendsPayload | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [code, setCode] = useState('');
@@ -48,11 +61,27 @@ export function FriendsPanel() {
   const load = useCallback(async () => {
     try {
       setError(null);
-      setData(await api.get<FriendsPayload>('/friends'));
+      const [friends, raceData] = await Promise.all([
+        api.get<FriendsPayload>('/friends'),
+        api.get<{ challenges: FriendRace[] }>('/friend-challenges').catch(() => ({ challenges: [] as FriendRace[] })),
+      ]);
+      setData(friends);
+      setRaces(raceData.challenges);
     } catch (caught) {
       setError(caught instanceof ApiError ? caught.message : 'Could not load your friends.');
     }
   }, []);
+
+  async function joinRace() {
+    setRaceError(null);
+    try {
+      const payload = await api.post<{ problemId: string }>('/friend-challenges/join', { code: raceCode.trim() });
+      setRaceCode('');
+      router.push(`/problem/${payload.problemId}`);
+    } catch (caught) {
+      setRaceError(caught instanceof ApiError ? caught.message : 'Could not join that race.');
+    }
+  }
 
   useEffect(() => {
     load();
@@ -111,7 +140,7 @@ export function FriendsPanel() {
 
   async function shareCode() {
     if (!data) return;
-    const message = `Learn to code with me on Zumi! Add my friend code ${data.code} in Leagues → Friends.`;
+    const message = `Learn to code with me on Zumi! Add my friend code ${data.code} in Profile → League & friends.`;
     try {
       if (Platform.OS === 'web') {
         const nav = typeof navigator !== 'undefined' ? (navigator as Navigator & { share?: (data: ShareData) => Promise<void> }) : null;
@@ -274,6 +303,42 @@ export function FriendsPanel() {
           ))}
         </View>
       ) : null}
+
+      <View style={{ gap: spacing.sm }}>
+        <SectionTitle title="Problem races" />
+        <Card style={{ gap: spacing.sm }}>
+          <Text style={type.small}>Race a friend on the same contest problem. Start one from any problem page, or join with a code.</Text>
+          {races.map((race) => (
+            <View key={race.code} style={styles.raceRow}>
+              <View style={{ flex: 1 }}>
+                <Text style={type.small}>
+                  {race.creator.name} vs {race.joiner?.name ?? 'waiting for a friend…'}
+                </Text>
+                <Text style={type.tiny}>
+                  {(race.problemTitle ?? race.problemId).toUpperCase()}
+                  {race.winnerName ? ` · 🏁 ${race.winnerName.toUpperCase()} WON` : race.joiner ? ' · IN PROGRESS' : ''}
+                </Text>
+              </View>
+              <Pill label={race.code} color={colors.purple} />
+            </View>
+          ))}
+          <View style={{ flexDirection: 'row', gap: spacing.sm, alignItems: 'center' }}>
+            <TextInput
+              value={raceCode}
+              onChangeText={(value) => setRaceCode(value.toUpperCase())}
+              placeholder="RACE CODE"
+              autoCapitalize="characters"
+              autoCorrect={false}
+              maxLength={12}
+              accessibilityLabel="Race code"
+              style={styles.input}
+              placeholderTextColor={colors.textFaint}
+            />
+            <Button label="Join" variant="secondary" small disabled={raceCode.trim().length < 4} onPress={joinRace} />
+          </View>
+          {raceError ? <Text style={[type.small, { color: colors.redDark }]}>{raceError}</Text> : null}
+        </Card>
+      </View>
     </View>
   );
 }
@@ -307,6 +372,7 @@ const styles = themed(() =>
     },
     rowYou: { borderColor: colors.blue, backgroundColor: colors.blueSoft },
     rank: { width: 30, textAlign: 'center' },
+    raceRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
     unfollow: { paddingHorizontal: spacing.xs, paddingVertical: spacing.xs },
   }),
 );

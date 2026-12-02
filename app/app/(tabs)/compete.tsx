@@ -149,7 +149,7 @@ export default function CompeteScreen() {
         <Text style={type.body}>
           {data.contestLanguages.find((entry) => entry.id === data.contestLanguage)?.label ?? data.contestLanguage}
         </Text>
-        <Text style={type.small}>Change it in Profile → settings.</Text>
+        <Text style={type.small}>Change it in Profile → Settings.</Text>
       </Card>
 
       {error ? <ErrorNote message={error} onRetry={load} /> : null}

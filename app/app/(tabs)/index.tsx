@@ -182,7 +182,7 @@ export default function HomeScreen() {
             {league.rank ? `Rank ${league.rank} of ${league.members}` : 'Earn XP to enter the board'}
           </Text>
           <View style={{ height: spacing.sm }} />
-          <Button label="Standings" variant="secondary" small onPress={() => router.push('/(tabs)/leagues')} />
+          <Button label="League & friends" variant="secondary" small onPress={() => router.push('/leagues')} />
         </Card>
       </View>
 

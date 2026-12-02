@@ -33,7 +33,6 @@ export default function TabsLayout() {
       <Tabs.Screen name="index" options={{ title: 'Home', tabBarIcon: icon('home-outline', 'home') }} />
       <Tabs.Screen name="learn" options={{ title: 'Learn', tabBarIcon: icon('school-outline', 'school') }} />
       <Tabs.Screen name="compete" options={{ title: 'Compete', tabBarIcon: icon('trophy-outline', 'trophy') }} />
-      <Tabs.Screen name="leagues" options={{ title: 'Leagues', tabBarIcon: icon('podium-outline', 'podium') }} />
       <Tabs.Screen name="profile" options={{ title: 'Profile', tabBarIcon: icon('person-outline', 'person') }} />
     </Tabs>
   );

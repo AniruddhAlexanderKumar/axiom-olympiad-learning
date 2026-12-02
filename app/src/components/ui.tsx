@@ -10,7 +10,8 @@ import {
   type ViewStyle,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { router } from 'expo-router';
+import { router, type Href } from 'expo-router';
+import { Ionicons } from '@expo/vector-icons';
 import { Mascot, type MascotMood } from './Mascot';
 import { colors, colors as themeColors, lightColors, radius, shadow, spacing, type, themed } from '../theme';
 
@@ -281,6 +282,25 @@ export function StatTile({ label, value, accent }: { label: string; value: strin
 const styles = themed(() =>
   StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.background },
+  backHeader: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginBottom: -spacing.xs },
+  backButton: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.surfaceAlt,
+  },
+  navRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingVertical: spacing.md },
+  navRowDivider: { borderBottomWidth: 1, borderBottomColor: colors.border },
+  navIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.surfaceAlt,
+  },
   flex: { flex: 1 },
   screenContent: { padding: spacing.lg, gap: spacing.lg, paddingBottom: spacing.xxl },
   card: {
@@ -326,3 +346,59 @@ const styles = themed(() =>
   statValue: { fontSize: 20, fontWeight: '800', color: colors.text },
   }),
 );
+
+/** Title bar for screens opened on top of the tabs: a back button and a heading. */
+export function BackHeader({ title, fallback = '/(tabs)' }: { title: string; fallback?: Href }) {
+  return (
+    <View style={styles.backHeader}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Back"
+        hitSlop={10}
+        onPress={() => (router.canGoBack() ? router.back() : router.replace(fallback))}
+        style={styles.backButton}
+      >
+        <Ionicons name="chevron-back" size={22} color={colors.text} />
+      </Pressable>
+      <Text style={[type.title, { flex: 1 }]} accessibilityRole="header" numberOfLines={1}>
+        {title}
+      </Text>
+    </View>
+  );
+}
+
+/** One tappable row in a menu list: icon, title, optional subtitle, chevron. */
+export function NavRow({
+  icon,
+  title,
+  subtitle,
+  right,
+  onPress,
+  last = false,
+}: {
+  icon: string;
+  title: string;
+  subtitle?: string;
+  right?: React.ReactNode;
+  onPress: () => void;
+  last?: boolean;
+}) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={subtitle ? `${title}. ${subtitle}` : title}
+      onPress={onPress}
+      style={({ pressed }) => [styles.navRow, !last && styles.navRowDivider, pressed && { opacity: 0.6 }]}
+    >
+      <View style={styles.navIcon}>
+        <Text style={{ fontSize: 20 }}>{icon}</Text>
+      </View>
+      <View style={{ flex: 1, gap: 2 }}>
+        <Text style={type.heading}>{title}</Text>
+        {subtitle ? <Text style={type.small}>{subtitle}</Text> : null}
+      </View>
+      {right}
+      <Ionicons name="chevron-forward" size={20} color={colors.textFaint} />
+    </Pressable>
+  );
+}

@@ -1,11 +1,11 @@
 import React, { useCallback, useState } from 'react';
 import { useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { api, ApiError } from '../../src/api';
-import { FriendsPanel } from '../../src/components/FriendsPanel';
-import { Card, ErrorNote, Loading, Pill, Screen } from '../../src/components/ui';
-import { colors, radius, spacing, type, themed } from '../../src/theme';
-import type { LeagueData } from '../../src/types';
+import { api, ApiError } from '../src/api';
+import { FriendsPanel } from '../src/components/FriendsPanel';
+import { BackHeader, Card, ErrorNote, Loading, Pill, Screen } from '../src/components/ui';
+import { colors, radius, spacing, type, themed } from '../src/theme';
+import type { LeagueData } from '../src/types';
 
 const TIER_ICON: Record<string, string> = { bronze: '🥉', silver: '🥈', gold: '🥇', diamond: '💎' };
 type Tab = 'league' | 'friends';
@@ -36,6 +36,7 @@ export default function LeaguesScreen() {
 
   return (
     <Screen>
+      <BackHeader title="League & friends" />
       <View style={styles.segment} accessibilityRole="tablist">
         {(
           [

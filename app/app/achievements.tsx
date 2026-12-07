@@ -1,3 +1,4 @@
+import { BadgeIcon } from '../src/components/AppIcon';
 import React, { useCallback, useState } from 'react';
 import { useFocusEffect } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
@@ -8,10 +9,10 @@ import { colors, radius, spacing, themed, type } from '../src/theme';
 import type { Badge } from '../src/types';
 
 const SECTIONS: { id: NonNullable<Badge['category']>; title: string; blurb: string }[] = [
-  { id: 'learn', title: '📘 Learning', blurb: 'Lessons, perfect runs and units on the Python path.' },
-  { id: 'habit', title: '🔥 Habits', blurb: 'Streaks, daily challenges and XP milestones.' },
-  { id: 'compete', title: '🏆 Competing', blurb: 'Contest problems and timed mock contests.' },
-  { id: 'social', title: '🤝 Friends', blurb: 'Learning together.' },
+  { id: 'learn', title: 'Learning', blurb: 'Lessons, perfect runs and units on the Python path.' },
+  { id: 'habit', title: 'Habits', blurb: 'Streaks, daily challenges and XP milestones.' },
+  { id: 'compete', title: 'Competing', blurb: 'Contest problems and timed mock contests.' },
+  { id: 'social', title: 'Friends', blurb: 'Learning together.' },
 ];
 
 function formatDate(value: string | null): string {
@@ -70,7 +71,7 @@ export default function AchievementsScreen() {
 
       {next ? (
         <Card style={[styles.next]}>
-          <Text style={{ fontSize: 30 }}>{next.icon}</Text>
+          <BadgeIcon symbol={next.icon} size={30} />
           <View style={{ flex: 1, gap: 4 }}>
             <Text style={type.tiny}>CLOSEST NEXT</Text>
             <Text style={type.heading}>{next.title}</Text>
@@ -103,7 +104,7 @@ export default function AchievementsScreen() {
                     }`}
                   >
                     <View style={[styles.medal, badge.earned ? styles.medalEarned : null]}>
-                      <Text style={{ fontSize: 30, opacity: badge.earned ? 1 : 0.35 }}>{badge.icon}</Text>
+                      <BadgeIcon symbol={badge.icon} size={30} />
                     </View>
                     <Text style={[type.small, styles.badgeTitle, badge.earned && { color: colors.text }]} numberOfLines={2}>
                       {badge.title}
@@ -112,7 +113,7 @@ export default function AchievementsScreen() {
                       {badge.description}
                     </Text>
                     {badge.earned ? (
-                      <Text style={[type.tiny, { color: colors.greenDark }]}>✓ {formatDate(badge.earnedAt).toUpperCase()}</Text>
+                      <Text style={[type.tiny, { color: colors.greenDark }]}>{formatDate(badge.earnedAt).toUpperCase()}</Text>
                     ) : (
                       <View style={{ alignSelf: 'stretch', gap: 3 }}>
                         <ProgressBar value={progress / target} height={6} color={colors.blue} />

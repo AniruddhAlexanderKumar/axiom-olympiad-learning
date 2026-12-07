@@ -1,3 +1,4 @@
+import { AppIcon, type AppIconName } from '../../src/components/AppIcon';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { router, useFocusEffect } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -23,7 +24,7 @@ const GOLD: [string, string] = ['#FFC800', '#E5A500'];
 const locked = (): [string, string] => [colors.locked, colors.lockedDark];
 
 const KIND_LABEL: Record<LessonKind, string> = { core: 'Lesson', practice: 'Practice', challenge: 'Challenge' };
-const KIND_ICON: Record<LessonKind, string> = { core: '★', practice: '✎', challenge: '🏆' };
+const KIND_ICON: Record<LessonKind, AppIconName> = { core: 'star', practice: 'create-outline', challenge: 'trophy-outline' };
 const KIND_HINT: Record<LessonKind, string> = {
   core: 'Learn the idea. Finishing it opens the next unit.',
   practice: 'More questions on the same idea.',
@@ -119,7 +120,7 @@ export default function LearnScreen() {
 
       <View style={styles.actions}>
         <ActionTile
-          emoji="💪"
+          icon="barbell-outline"
           title="Practice"
           subtitle={data.practiceAvailable ? 'Weak spots first' : 'Finish a lesson first'}
           color={colors.orange}
@@ -127,7 +128,7 @@ export default function LearnScreen() {
           onPress={() => router.push('/lesson/practice')}
         />
         <ActionTile
-          emoji="♻️"
+          icon="refresh-outline"
           title="Review"
           subtitle={data.reviewDue > 0 ? `${data.reviewDue} due now` : 'Nothing due'}
           color={colors.purple}
@@ -192,7 +193,7 @@ export default function LearnScreen() {
       })}
 
       <View style={styles.finish}>
-        <Text style={{ fontSize: 44 }}>🏆</Text>
+        <AppIcon name="trophy-outline" size={44} />
         <Text style={type.heading}>
           {track.masteredSkills === track.skills.length ? `You mastered ${track.title}!` : `Master every unit to finish ${track.title}`}
         </Text>
@@ -207,14 +208,14 @@ export default function LearnScreen() {
 }
 
 function ActionTile({
-  emoji,
+  icon,
   title,
   subtitle,
   color,
   disabled,
   onPress,
 }: {
-  emoji: string;
+  icon: AppIconName;
   title: string;
   subtitle: string;
   color: string;
@@ -233,7 +234,7 @@ function ActionTile({
         pressed && { transform: [{ translateY: 2 }] },
       ]}
     >
-      <Text style={{ fontSize: 26 }}>{emoji}</Text>
+      <AppIcon name={icon} size={26} />
       <View style={{ flex: 1 }}>
         <Text style={[type.heading, { fontSize: 16 }]}>{title}</Text>
         <Text style={type.small} numberOfLines={1}>
@@ -252,7 +253,7 @@ function UnitBanner({ skill, face, edge }: { skill: Skill; face: string; edge: s
       <View style={{ flex: 1, gap: 2 }}>
         <Text style={[styles.bannerUnit, { color: locked ? colors.textFaint : 'rgba(255,255,255,0.85)' }]}>
           UNIT {skill.unit} · {skill.lessonsDone}/{skill.lessonCount}
-          {skill.mastered ? ' · MASTERED 👑' : ''}
+          {skill.mastered ? ' · MASTERED' : ''}
         </Text>
         <Text style={[styles.bannerTitle, { color: textColor }]}>{skill.title}</Text>
         <Text style={[type.small, { color: locked ? colors.textMuted : 'rgba(255,255,255,0.92)' }]}>{skill.summary}</Text>
@@ -262,7 +263,7 @@ function UnitBanner({ skill, face, edge }: { skill: Skill; face: string; edge: s
             onPress={() => router.push({ pathname: '/lesson/test', params: { skill: skill.id } })}
             style={styles.jump}
           >
-            <Text style={styles.jumpLabel}>⏩ Jump here</Text>
+            <Text style={styles.jumpLabel}><AppIcon name="play-skip-forward-outline" size={14} /> Jump here</Text>
           </Pressable>
         ) : null}
       </View>
@@ -273,7 +274,7 @@ function UnitBanner({ skill, face, edge }: { skill: Skill; face: string; edge: s
           onPress={() => router.push({ pathname: '/guide/[skill]', params: { skill: skill.id } })}
           style={[styles.guide, { borderColor: locked ? colors.borderStrong : 'rgba(255,255,255,0.6)' }]}
         >
-          <Text style={{ fontSize: 18 }}>📖</Text>
+          <AppIcon name="book-outline" size={18} />
           <Text style={[styles.guideLabel, { color: textColor }]}>TIPS</Text>
         </Pressable>
       ) : null}
@@ -303,7 +304,7 @@ function LessonNode({
   current: boolean;
   onPress: () => void;
 }) {
-  const icon = !lesson.unlocked ? '🔒' : lesson.completed ? '✓' : KIND_ICON[lesson.kind];
+  const icon = !lesson.unlocked ? 'lock-closed-outline' : lesson.completed ? 'checkmark' : KIND_ICON[lesson.kind];
   return (
     <View style={[styles.ring, current && { borderColor: face }]}>
       <Pressable
@@ -316,7 +317,7 @@ function LessonNode({
           pressed && { borderBottomWidth: 2, marginTop: 4 },
         ]}
       >
-        <Text style={[styles.nodeIcon, !lesson.unlocked && { fontSize: 24 }]}>{icon}</Text>
+        <AppIcon name={icon} size={24} />
       </Pressable>
     </View>
   );
@@ -351,7 +352,7 @@ function LessonPopover({
           <Text style={type.small}>{lockedReason || KIND_HINT[lesson.kind]}</Text>
         </View>
         <Pressable onPress={onClose} accessibilityLabel="Close" hitSlop={10}>
-          <Text style={{ color: colors.textFaint, fontSize: 18 }}>✕</Text>
+          <AppIcon name="close-outline" size={18} />
         </Pressable>
       </View>
       {lesson.unlocked ? (

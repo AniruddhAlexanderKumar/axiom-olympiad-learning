@@ -156,9 +156,9 @@ export default function SettingsScreen() {
           <Field label="APPEARANCE">
             {(
               [
-                ['system', '🖥️ System'],
-                ['light', '☀️ Light'],
-                ['dark', '🌙 Dark'],
+                ['system', 'System'],
+                ['light', 'Light'],
+                ['dark', 'Dark'],
               ] as const
             ).map(([id, label]) => (
               <Chip key={id} label={label} active={theme.preference === id} tone={colors.blue} onPress={() => theme.setPreference(id)} />
@@ -167,8 +167,8 @@ export default function SettingsScreen() {
           <Field label="SOUND EFFECTS">
             {(
               [
-                [true, '🔊 On'],
-                [false, '🔇 Off'],
+                [true, 'On'],
+                [false, 'Off'],
               ] as const
             ).map(([on, label]) => (
               <Chip

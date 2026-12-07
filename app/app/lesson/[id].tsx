@@ -1,3 +1,4 @@
+import { AppIcon } from '../../src/components/AppIcon';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Animated, Easing, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
@@ -220,16 +221,13 @@ export default function LessonScreen() {
     <Screen>
       <View style={styles.topBar}>
         <Pressable onPress={exit} accessibilityLabel="Close">
-          <Text style={{ fontSize: 22, color: colors.textFaint }}>✕</Text>
+          <AppIcon name="close-outline" size={22} />
         </Pressable>
         <View style={{ flex: 1 }}>
           <ProgressBar value={percent} />
         </View>
         {mode === 'test' && session.test ? (
-          <Text style={styles.lives} accessibilityLabel={`${session.test.maxMistakes - mistakes} mistakes left`}>
-            {'♥'.repeat(Math.max(0, session.test.maxMistakes - mistakes))}
-            <Text style={{ color: colors.border }}>{'♥'.repeat(Math.min(session.test.maxMistakes, mistakes))}</Text>
-          </Text>
+          <Hearts max={session.test.maxMistakes} hearts={Math.max(0, session.test.maxMistakes - mistakes)} />
         ) : mode === 'practice' || mode === 'daily' ? (
           <Text style={styles.freeTag}>NO HEARTS</Text>
         ) : (
@@ -380,7 +378,7 @@ function FeedbackBanner({
             </Text>
             {correct && combo >= 2 ? (
               <View style={styles.comboChip}>
-                <Text style={styles.comboText}>🔥 {combo} IN A ROW</Text>
+                <Text style={styles.comboText}>{combo} IN A ROW</Text>
               </View>
             ) : null}
           </View>
@@ -434,15 +432,15 @@ function ModeIntro({ session, onStart }: { session: LessonSession; onStart: () =
           </>
         ) : isDaily ? (
           <>
-            <Text style={type.body}>❤️ No hearts lost for mistakes</Text>
-            <Text style={type.body}>☀️ +{daily?.bonusXp ?? 25} XP bonus, once a day</Text>
-            <Text style={type.body}>🗓️ Daily streak: {daily?.streak ?? 0} day{daily?.streak === 1 ? '' : 's'}</Text>
+            <Text style={type.body}>No hearts lost for mistakes</Text>
+            <Text style={type.body}>+{daily?.bonusXp ?? 25} XP bonus, once a day</Text>
+            <Text style={type.body}>Daily streak: {daily?.streak ?? 0} day{daily?.streak === 1 ? '' : 's'}</Text>
           </>
         ) : (
           <>
-            <Text style={type.body}>❤️ No hearts lost for mistakes</Text>
-            <Text style={type.body}>⭐ Half XP for each correct answer</Text>
-            <Text style={type.body}>💗 Finish to win back a heart</Text>
+            <Text style={type.body}>No hearts lost for mistakes</Text>
+            <Text style={type.body}>Half XP for each correct answer</Text>
+            <Text style={type.body}>Finish to win back a heart</Text>
           </>
         )}
       </Card>
@@ -523,14 +521,14 @@ function SummaryView({
             <Text style={type.tiny}>ACCURACY</Text>
           </Card>
           <Card style={styles.summaryTile}>
-            <Text style={[type.display, { color: colors.orange }]}>🔥{summary.streak}</Text>
+            <Text style={[type.display, { color: colors.orange }]}>{summary.streak}</Text>
             <Text style={type.tiny}>DAY STREAK</Text>
           </Card>
         </View>
 
         {summary.daily ? (
           <Card style={[styles.celebrate, { borderColor: colors.orange, backgroundColor: colors.orangeSoft }]}>
-            <Text style={{ fontSize: 34 }}>☀️</Text>
+            <AppIcon name="sunny-outline" size={34} />
             <View style={{ flex: 1, gap: 2 }}>
               <Text style={[type.heading, { color: colors.orange }]}>
                 {summary.daily.bonus > 0 ? `+${summary.daily.bonus} XP daily bonus` : 'Bonus already claimed today'}
@@ -554,7 +552,7 @@ function SummaryView({
 
         {goalReached && summary.dailyGoal ? (
           <Card style={[styles.celebrate, { borderColor: colors.success, backgroundColor: colors.successSoft }]}>
-            <Text style={{ fontSize: 34 }}>🎯</Text>
+            <AppIcon name="locate-outline" size={34} />
             <View style={{ flex: 1, gap: 2 }}>
               <Text style={[type.heading, { color: colors.success }]}>Daily goal complete</Text>
               <Text style={type.small}>
@@ -566,7 +564,7 @@ function SummaryView({
 
         {bestCombo >= 3 ? (
           <Card style={[styles.celebrate, { borderColor: colors.orange, backgroundColor: colors.orangeSoft }]}>
-            <Text style={{ fontSize: 34 }}>🔥</Text>
+            <AppIcon name="flame-outline" size={34} />
             <View style={{ flex: 1, gap: 2 }}>
               <Text style={[type.heading, { color: colors.orange }]}>{bestCombo} in a row</Text>
               <Text style={type.small}>Your best combo this session.</Text>
@@ -576,7 +574,7 @@ function SummaryView({
 
         {summary.newBadges.length > 0 ? (
           <Card style={[styles.celebrate, { borderColor: colors.yellow, backgroundColor: colors.orangeSoft }]}>
-            <Text style={{ fontSize: 34 }}>🏅</Text>
+            <AppIcon name="medal-outline" size={34} />
             <View style={{ flex: 1, gap: 2 }}>
               <Text style={type.heading}>New badge{summary.newBadges.length > 1 ? 's' : ''} unlocked</Text>
               <Text style={type.body}>{summary.newBadges.join(', ')}</Text>
@@ -622,7 +620,6 @@ const styles = themed(() =>
   comboChip: { backgroundColor: colors.orange, borderRadius: radius.pill, paddingHorizontal: spacing.sm, paddingVertical: 3 },
   comboText: { color: colors.white, fontSize: 11, fontWeight: '900', letterSpacing: 0.5 },
   celebrate: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, borderWidth: 2 },
-  lives: { fontSize: 20, color: colors.red, fontWeight: '800', letterSpacing: 1 },
   freeTag: { fontSize: 11, fontWeight: '800', color: colors.orange, letterSpacing: 0.6 },
   }),
 );

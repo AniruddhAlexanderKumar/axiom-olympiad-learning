@@ -130,7 +130,7 @@ export default function ContestScreen() {
         <Card style={{ alignItems: 'center', gap: 4 }}>
           <Text style={[type.display, { fontSize: 44, color: colors.blue }]}>{result.score}</Text>
           <Text style={type.small}>of {result.maxScore} points</Text>
-          <Text style={[type.small, { color: colors.greenDark }]}>+{result.xpEarned} XP · 🔥 {result.streak} day streak</Text>
+          <Text style={[type.small, { color: colors.greenDark }]}>+{result.xpEarned} XP · {result.streak} day streak</Text>
         </Card>
         <View style={{ gap: spacing.sm }}>
           {result.problems.map((problem) => (

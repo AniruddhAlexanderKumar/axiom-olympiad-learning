@@ -1,3 +1,4 @@
+import { AppIcon, BadgeIcon } from '../../src/components/AppIcon';
 import React, { useCallback, useState } from 'react';
 import { useFocusEffect, router } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
@@ -88,7 +89,7 @@ export default function HomeScreen() {
         <View style={styles.rowBetween}>
           <View style={{ flex: 1 }}>
             <Text style={type.tiny}>STREAK</Text>
-            <Text style={[type.title, { color: colors.orange }]}>🔥 {stats.streak} day{stats.streak === 1 ? '' : 's'}</Text>
+            <Text style={[type.title, { color: colors.orange }]}>{stats.streak} day{stats.streak === 1 ? '' : 's'}</Text>
             <Text style={type.small}>Freezes available: {stats.freezes}</Text>
           </View>
           <View style={{ alignItems: 'flex-end', gap: 4 }}>
@@ -141,11 +142,11 @@ export default function HomeScreen() {
       {daily ? (
         <Card style={[styles.dailyCard, daily.done && { borderColor: colors.success }]}>
           <View style={styles.rowBetween}>
-            <Text style={type.tiny}>☀️ DAILY CHALLENGE</Text>
-            {daily.streak > 0 ? <Pill label={`🗓️ ${daily.streak} DAY${daily.streak === 1 ? '' : 'S'}`} color={colors.orange} /> : null}
+            <Text style={type.tiny}>DAILY CHALLENGE</Text>
+            {daily.streak > 0 ? <Pill label={`${daily.streak} DAY${daily.streak === 1 ? '' : 'S'}`} color={colors.orange} /> : null}
           </View>
           <Text style={[type.title, { marginTop: spacing.xs }]}>
-            {daily.done ? 'Done for today ✓' : `5 quick questions · +${daily.bonusXp} XP`}
+            {daily.done ? 'Done for today ' : `5 quick questions · +${daily.bonusXp} XP`}
           </Text>
           <Text style={type.small}>
             {daily.done
@@ -234,7 +235,7 @@ export default function HomeScreen() {
           <View style={styles.badgeRow}>
             {data.badges.map((badge) => (
               <View key={badge.id} style={styles.badge}>
-                <Text style={{ fontSize: 24 }}>{badge.icon}</Text>
+                <BadgeIcon symbol={badge.icon} size={24} />
                 <Text style={[type.tiny, { textAlign: 'center' }]}>{badge.title.toUpperCase()}</Text>
               </View>
             ))}
@@ -251,7 +252,7 @@ function Quest({ label, value, done }: { label: string; value: number; done: boo
   return (
     <View style={{ gap: 4 }}>
       <View style={styles.rowBetween}>
-        <Text style={type.body}>{done ? '✅ ' : ''}{label}</Text>
+        <Text style={type.body}>{label}</Text>
         <Text style={type.small}>{done ? 'Done' : `${Math.round(value * 100)}%`}</Text>
       </View>
       <ProgressBar value={done ? 1 : value} height={8} color={done ? colors.success : colors.orange} />
@@ -286,7 +287,7 @@ function coachMessage(input: CoachInput): {
       tone: 'warning',
     };
   }
-  if (input.goalDone && input.dailyDone) return { text: 'Daily goal and daily challenge both done. You are on fire! 🔥', mood: 'cheer', tone: 'success' };
+  if (input.goalDone && input.dailyDone) return { text: 'Daily goal and daily challenge both done. You are on fire!', mood: 'cheer', tone: 'success' };
   if (input.goalDone) return { text: 'Daily goal smashed! Try the daily challenge for a bonus.', mood: 'cheer', tone: 'success' };
   if (input.hearts === 0) return { text: 'Out of hearts? Practice is free and wins one back.', mood: 'think', tone: 'default' };
   const left = Math.max(0, input.goal - input.todayXp);

@@ -1,3 +1,4 @@
+import { type AppIconName, BadgeIcon } from '../../src/components/AppIcon';
 import React, { useCallback, useState } from 'react';
 import { router, useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -9,7 +10,7 @@ import { Card, ErrorNote, Loading, NavRow, Pill, ProgressBar, Screen, SectionTit
 import { colors, spacing, type, themed } from '../../src/theme';
 import type { Badge, Overview } from '../../src/types';
 
-const TIER_ICON: Record<string, string> = { bronze: '🥉', silver: '🥈', gold: '🥇', diamond: '💎' };
+const TIER_ICON: Record<string, AppIconName> = { bronze: 'medal-outline', silver: 'medal-outline', gold: 'medal-outline', diamond: 'diamond-outline' };
 
 /** You at a glance, plus the three places to go from here: league and friends, achievements, settings. */
 export default function ProfileScreen() {
@@ -87,28 +88,28 @@ export default function ProfileScreen() {
 
       <Card style={{ paddingVertical: 0 }}>
         <NavRow
-          icon={TIER_ICON[league.tier] ?? '🏆'}
+          icon={TIER_ICON[league.tier] ?? 'trophy-outline'}
           title="League & friends"
           subtitle={`${capitalise(league.tier)} League · ${league.rank ? `rank ${league.rank} of ${league.members}` : 'earn XP to join the board'}`}
           onPress={() => router.push('/leagues')}
         />
         <NavRow
-          icon="🏅"
+          icon="medal-outline"
           title="Achievements"
           subtitle={`${data.badgesEarned} of ${data.badgesTotal} unlocked`}
           right={
             <View style={styles.badgeStrip}>
               {earnedFirst.slice(0, 3).map((badge) => (
-                <Text key={badge.id} style={{ fontSize: 16, opacity: badge.earned ? 1 : 0.3 }}>
-                  {badge.icon}
-                </Text>
+                <View key={badge.id} style={{ opacity: badge.earned ? 1 : 0.4 }}>
+                  <BadgeIcon symbol={badge.icon} size={16} />
+                </View>
               ))}
             </View>
           }
           onPress={() => router.push('/achievements')}
         />
         <NavRow
-          icon="⚙️"
+          icon="settings-outline"
           title="Settings"
           subtitle="Daily goal, appearance, sound, reminders, account"
           onPress={() => router.push('/settings')}

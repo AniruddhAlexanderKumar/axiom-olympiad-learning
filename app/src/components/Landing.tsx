@@ -1,7 +1,9 @@
+import { AppIcon, type AppIconName } from './AppIcon';
 import React, { useEffect, useRef, useState } from 'react';
 import { router } from 'expo-router';
 import { Animated, Easing, Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { uiFont } from '../theme';
 import { Mascot, type MascotMood } from './Mascot';
 import { Button } from './ui';
 import { lightColors as colors, radius, spacing } from '../theme';
@@ -123,17 +125,17 @@ function HeroScene({ size }: { size: number }) {
       </Float>
       <Float delay={500} style={{ right: 0, top: size * 0.16 }}>
         <View style={[styles.pill, { backgroundColor: '#FFF4D6', borderColor: '#FFD866' }]}>
-          <Text style={[styles.pillText, { color: '#B26B00' }]}>🔥 7-day streak</Text>
+          <Text style={[styles.pillText, { color: '#B26B00' }]}> <AppIcon name="flame-outline" color="#B26B00" size={14} /> 7-day streak</Text>
         </View>
       </Float>
       <Float delay={900} style={{ left: size * 0.04, bottom: size * 0.14 }}>
         <View style={[styles.pill, { backgroundColor: '#E8FBEA', borderColor: '#8EE09A' }]}>
-          <Text style={[styles.pillText, { color: '#1F7A2E' }]}>✓ All tests passed</Text>
+          <Text style={[styles.pillText, { color: '#1F7A2E' }]}>All tests passed</Text>
         </View>
       </Float>
       <Float delay={1300} style={{ right: size * 0.03, bottom: size * 0.2 }}>
         <View style={[styles.pill, { backgroundColor: '#F3E5FF', borderColor: '#D3A6FF' }]}>
-          <Text style={[styles.pillText, { color: '#7A3DB8' }]}>⭐ +40 XP</Text>
+          <Text style={[styles.pillText, { color: '#7A3DB8' }]}><AppIcon name="star-outline" color="#7A3DB8" size={14} /> +40 XP</Text>
         </View>
       </Float>
     </View>
@@ -211,21 +213,21 @@ function SectionHeading({ kicker, title, body, center = true }: { kicker: string
 }
 
 function HowItWorks({ wide }: { wide: boolean }) {
-  const steps: { emoji: string; tint: string; title: string; body: string }[] = [
+  const steps: { icon: AppIconName; tint: string; title: string; body: string }[] = [
     {
-      emoji: '🧭',
+      icon: 'compass-outline',
       tint: '#E6F7FF',
       title: 'Find your level',
       body: 'A two-minute placement quiz drops you at the right spot. Total beginners start at print().',
     },
     {
-      emoji: '🎯',
+      icon: 'locate-outline',
       tint: '#FFF4D6',
       title: 'Learn a little every day',
       body: 'Five-minute lessons with instant feedback. Keep your streak alive and watch your path fill up.',
     },
     {
-      emoji: '🏆',
+      icon: 'trophy-outline',
       tint: '#F3E5FF',
       title: 'Compete for real',
       body: 'Solve USACO and ACSL style problems. Your code runs against hidden tests, just like contest day.',
@@ -239,7 +241,7 @@ function HowItWorks({ wide }: { wide: boolean }) {
           <View key={step.title} style={[styles.stepCard, wide && { flex: 1 }]}>
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
               <View style={[styles.stepIcon, { backgroundColor: step.tint }]}>
-                <Text style={{ fontSize: 30 }}>{step.emoji}</Text>
+                <AppIcon name={step.icon} size={30} />
               </View>
               <Text style={styles.stepNumber}>0{index + 1}</Text>
             </View>
@@ -252,11 +254,11 @@ function HowItWorks({ wide }: { wide: boolean }) {
   );
 }
 
-function Bullet({ emoji, title, body }: { emoji: string; title: string; body: string }) {
+function Bullet({ icon, title, body }: { icon: AppIconName; title: string; body: string }) {
   return (
     <View style={{ flexDirection: 'row', gap: spacing.md, alignItems: 'flex-start' }}>
       <View style={styles.bulletIcon}>
-        <Text style={{ fontSize: 20 }}>{emoji}</Text>
+        <AppIcon name={icon} size={20} />
       </View>
       <View style={{ flex: 1, gap: 2 }}>
         <Text style={[styles.h3, { fontSize: 17 }]}>{title}</Text>
@@ -284,12 +286,12 @@ function FeatureRow({ wide, visual, children, flip = false }: { wide: boolean; v
 }
 
 function PathPreview() {
-  const nodes: { icon: string; color: string; edge: string; x: number; label: string; current?: boolean }[] = [
-    { icon: '✓', color: '#FFC800', edge: '#E5A500', x: 0, label: 'Printing · mastered' },
-    { icon: '✓', color: BLUE, edge: BLUE_DARK, x: 56, label: 'Variables' },
-    { icon: '★', color: '#58CC02', edge: '#46A302', x: 20, label: 'Conditionals', current: true },
-    { icon: '🔒', color: '#E5E7EB', edge: '#CBD2D9', x: -48, label: 'Loops' },
-    { icon: '🔒', color: '#E5E7EB', edge: '#CBD2D9', x: -6, label: 'Functions' },
+  const nodes: { icon: AppIconName; color: string; edge: string; x: number; label: string; current?: boolean }[] = [
+    { icon: 'checkmark', color: '#FFC800', edge: '#E5A500', x: 0, label: 'Printing · mastered' },
+    { icon: 'checkmark', color: BLUE, edge: BLUE_DARK, x: 56, label: 'Variables' },
+    { icon: 'star', color: '#58CC02', edge: '#46A302', x: 20, label: 'Conditionals', current: true },
+    { icon: 'lock-closed-outline', color: '#E5E7EB', edge: '#CBD2D9', x: -48, label: 'Loops' },
+    { icon: 'lock-closed-outline', color: '#E5E7EB', edge: '#CBD2D9', x: -6, label: 'Functions' },
   ];
   return (
     <View style={styles.phone}>
@@ -307,7 +309,7 @@ function PathPreview() {
             ) : null}
             <View style={[styles.miniRing, node.current && { borderColor: '#58CC02' }]}>
               <View style={[styles.miniNode, { backgroundColor: node.color, borderBottomColor: node.edge }]}>
-                <Text style={{ fontSize: node.icon === '🔒' ? 18 : 22, color: colors.white, fontWeight: '900' }}>{node.icon}</Text>
+                <AppIcon name={node.icon} size={20} color={node.icon === 'lock-closed-outline' ? '#526174' : '#fff'} />
               </View>
             </View>
           </View>
@@ -331,10 +333,10 @@ function LearnFeature({ wide }: { wide: boolean }) {
           body="Nine units take you from print() to classes. Each unit has a core lesson, a practice round and a challenge that ends with real code."
         />
         <View style={{ gap: spacing.lg }}>
-          <Bullet emoji="🧩" title="8 kinds of questions" body="Multiple choice, word banks, matching, ordering lines, find the bug and writing real programs." />
-          <Bullet emoji="📖" title="Tips for every unit" body="Key ideas, worked examples and the mistakes everyone makes, one tap away." />
-          <Bullet emoji="💪" title="Practice your weak spots" body="Zumi remembers what tripped you up and brings it back until it sticks. No hearts lost." />
-          <Bullet emoji="⏩" title="Already know some Python?" body="Take a quick test to jump ahead and skip what you know." />
+          <Bullet icon="extension-puzzle-outline" title="8 kinds of questions" body="Multiple choice, word banks, matching, ordering lines, find the bug and writing real programs." />
+          <Bullet icon="book-outline" title="Tips for every unit" body="Key ideas, worked examples and the mistakes everyone makes, one tap away." />
+          <Bullet icon="barbell-outline" title="Practice your weak spots" body="Zumi remembers what tripped you up and brings it back until it sticks. No hearts lost." />
+          <Bullet icon="play-skip-forward-outline" title="Already know some Python?" body="Take a quick test to jump ahead and skip what you know." />
         </View>
       </FeatureRow>
     </Section>
@@ -374,7 +376,7 @@ function CodeMock() {
       <View style={styles.results}>
         {tests.map((test) => (
           <View key={test} style={styles.resultChip}>
-            <Text style={{ color: '#4ADE80', fontWeight: '900', fontSize: 12 }}>✓</Text>
+            <AppIcon name="checkmark" size={12} color="#4ADE80" />
             <Text style={{ color: '#CBD5E1', fontWeight: '700', fontSize: 12 }}>{test}</Text>
           </View>
         ))}
@@ -397,10 +399,10 @@ function CompeteFeature({ wide }: { wide: boolean }) {
           body="When the basics click, step up to contest training built around USACO and ACSL."
         />
         <View style={{ gap: spacing.lg }}>
-          <Bullet emoji="🥉" title="USACO Bronze to Gold, plus ACSL" body="Topics unlock as you learn, from simulation and brute force up to graphs." />
-          <Bullet emoji="🧪" title="Graded test by test" body="Submit in Python, C++, Java or JavaScript and see exactly which tests pass." />
-          <Bullet emoji="⏱️" title="Timed mock contests" body="Practise under contest conditions with a clock running." />
-          <Bullet emoji="⚔️" title="Race a friend" body="Share a code, solve the same problem and see who gets it first." />
+          <Bullet icon="medal-outline" title="USACO Bronze to Gold, plus ACSL" body="Topics unlock as you learn, from simulation and brute force up to graphs." />
+          <Bullet icon="flask-outline" title="Graded test by test" body="Submit in Python, C++, Java or JavaScript and see exactly which tests pass." />
+          <Bullet icon="timer-outline" title="Timed mock contests" body="Practise under contest conditions with a clock running." />
+          <Bullet icon="flash-outline" title="Race a friend" body="Share a code, solve the same problem and see who gets it first." />
         </View>
       </FeatureRow>
     </Section>
@@ -408,11 +410,11 @@ function CompeteFeature({ wide }: { wide: boolean }) {
 }
 
 function Motivation({ medium, wide }: { medium: boolean; wide: boolean }) {
-  const cards = [
-    { emoji: '🔥', title: 'Streaks', body: 'A lesson a day keeps the streak alive.', tint: '#FFF4D6' },
-    { emoji: '⭐', title: 'XP and levels', body: 'Every right answer moves you up a level.', tint: '#E6F7FF' },
-    { emoji: '🏅', title: 'Weekly leagues', body: 'Climb from Bronze to Diamond each week.', tint: '#F3E5FF' },
-    { emoji: '🎖️', title: 'Badges', body: 'Unlock badges for big milestones.', tint: '#E8FBEA' },
+  const cards: { icon: AppIconName; title: string; body: string; tint: string }[] = [
+    { icon: 'flame-outline', title: 'Streaks', body: 'A lesson a day keeps the streak alive.', tint: '#FFF4D6' },
+    { icon: 'star-outline', title: 'XP and levels', body: 'Every right answer moves you up a level.', tint: '#E6F7FF' },
+    { icon: 'medal-outline', title: 'Weekly leagues', body: 'Climb from Bronze to Diamond each week.', tint: '#F3E5FF' },
+    { icon: 'ribbon-outline', title: 'Badges', body: 'Unlock badges for big milestones.', tint: '#E8FBEA' },
   ];
   return (
     <Section style={{ paddingVertical: 72, backgroundColor: '#F7FBFE' }}>
@@ -424,7 +426,7 @@ function Motivation({ medium, wide }: { medium: boolean; wide: boolean }) {
             style={[styles.motiveCard, { width: wide ? '22.5%' : medium ? '47%' : '100%' }]}
           >
             <View style={[styles.stepIcon, { backgroundColor: card.tint }]}>
-              <Text style={{ fontSize: 30 }}>{card.emoji}</Text>
+              <AppIcon name={card.icon} size={30} />
             </View>
             <Text style={styles.h3}>{card.title}</Text>
             <Text style={styles.body}>{card.body}</Text>
@@ -550,23 +552,23 @@ function Footer() {
 
 const styles = StyleSheet.create({
   nav: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: spacing.md },
-  navLink: { fontSize: 15, fontWeight: '800', color: colors.textMuted },
+  navLink: { fontFamily: uiFont, fontSize: 15, fontWeight: '800', color: colors.textMuted },
   eyebrow: { backgroundColor: SKY, borderRadius: radius.pill, paddingHorizontal: spacing.md, paddingVertical: 6 },
   eyebrowText: { color: BLUE_DARK, fontWeight: '900', fontSize: 12, letterSpacing: 1.2 },
   h1: { fontWeight: '900', color: INK, letterSpacing: -1.5 },
-  h2: { fontSize: 34, lineHeight: 40, fontWeight: '900', color: INK, letterSpacing: -1 },
-  h3: { fontSize: 19, fontWeight: '800', color: INK },
-  lead: { fontSize: 18, lineHeight: 27, color: '#4B5B6E', fontWeight: '500' },
-  body: { fontSize: 15, lineHeight: 22, color: '#5B6B7E', fontWeight: '500' },
-  fine: { fontSize: 13, color: colors.textFaint, fontWeight: '600' },
-  kicker: { fontSize: 13, fontWeight: '900', color: BLUE, letterSpacing: 1.6 },
+  h2: { fontFamily: uiFont, fontSize: 34, lineHeight: 40, fontWeight: '900', color: INK, letterSpacing: -1 },
+  h3: { fontFamily: uiFont, fontSize: 19, fontWeight: '800', color: INK },
+  lead: { fontFamily: uiFont, fontSize: 18, lineHeight: 27, color: '#4B5B6E', fontWeight: '500' },
+  body: { fontFamily: uiFont, fontSize: 15, lineHeight: 22, color: '#5B6B7E', fontWeight: '500' },
+  fine: { fontFamily: uiFont, fontSize: 13, color: colors.textFaint, fontWeight: '600' },
+  kicker: { fontFamily: uiFont, fontSize: 13, fontWeight: '900', color: BLUE, letterSpacing: 1.6 },
   floatCard: { backgroundColor: '#0F172A', borderRadius: radius.md, paddingHorizontal: 14, paddingVertical: 10, shadowColor: '#0B2540', shadowOpacity: 0.18, shadowRadius: 16, shadowOffset: { width: 0, height: 8 } },
   codeLine: { fontFamily: Platform.select({ web: 'ui-monospace, SFMono-Regular, Menlo, monospace', default: 'monospace' }), fontSize: 13, color: '#E2E8F0' },
   pill: { borderWidth: 2, borderRadius: radius.pill, paddingHorizontal: 12, paddingVertical: 6, backgroundColor: colors.white },
   pillText: { fontWeight: '900', fontSize: 13 },
   stepCard: { backgroundColor: colors.white, borderWidth: 2, borderColor: '#E8EEF4', borderBottomWidth: 5, borderRadius: radius.lg, padding: spacing.xl, gap: spacing.md },
   stepIcon: { width: 60, height: 60, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
-  stepNumber: { fontSize: 34, fontWeight: '900', color: '#E3EAF1' },
+  stepNumber: { fontFamily: uiFont, fontSize: 34, fontWeight: '900', color: '#E3EAF1' },
   bulletIcon: { width: 42, height: 42, borderRadius: 12, backgroundColor: SKY, alignItems: 'center', justifyContent: 'center' },
   phone: { width: 300, height: 470, borderRadius: 36, borderWidth: 8, borderColor: INK, backgroundColor: colors.white, padding: spacing.md, overflow: 'hidden' },
   miniBanner: { borderRadius: radius.md, padding: spacing.md, borderBottomWidth: 4 },

@@ -121,14 +121,16 @@ function makeShadow(scheme: Scheme) {
   };
 }
 
+export const uiFont = Platform.select({ web: 'Manrope, system-ui, sans-serif' });
+
 function makeType(palette: Palette) {
   return {
-    display: { fontSize: 30, fontWeight: '800' as const, color: palette.text, letterSpacing: -0.5 },
-    title: { fontSize: 22, fontWeight: '800' as const, color: palette.text },
-    heading: { fontSize: 18, fontWeight: '700' as const, color: palette.text },
-    body: { fontSize: 15, fontWeight: '500' as const, color: palette.text, lineHeight: 22 },
-    small: { fontSize: 13, fontWeight: '600' as const, color: palette.textMuted },
-    tiny: { fontSize: 11, fontWeight: '700' as const, color: palette.textFaint, letterSpacing: 0.6 },
+    display: { fontFamily: uiFont, fontSize: 30, fontWeight: '800' as const, color: palette.text, letterSpacing: -0.5 },
+    title: { fontFamily: uiFont, fontSize: 22, fontWeight: '800' as const, color: palette.text },
+    heading: { fontFamily: uiFont, fontSize: 18, fontWeight: '700' as const, color: palette.text },
+    body: { fontFamily: uiFont, fontSize: 15, fontWeight: '500' as const, color: palette.text, lineHeight: 22 },
+    small: { fontFamily: uiFont, fontSize: 13, fontWeight: '600' as const, color: palette.textMuted },
+    tiny: { fontFamily: uiFont, fontSize: 11, fontWeight: '700' as const, color: palette.textFaint, letterSpacing: 0.6 },
     mono: {
       fontFamily: 'monospace' as const,
       fontSize: 14,

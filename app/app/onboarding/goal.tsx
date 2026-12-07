@@ -1,3 +1,4 @@
+import { AppIcon } from '../../src/components/AppIcon';
 import React, { useState } from 'react';
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -6,10 +7,10 @@ import { Button, Card, Screen } from '../../src/components/ui';
 import { colors, radius, spacing, type, themed } from '../../src/theme';
 
 const GOALS = [
-  { id: 'learn', title: 'Learn to code', description: 'Start from your first print() and build real fluency.', emoji: '🌱' },
-  { id: 'compete', title: 'Prepare for contests', description: 'Train for USACO, ACSL and the problems that come next.', emoji: '🏆' },
-  { id: 'both', title: 'Both', description: 'Learn the language, then compete with it.', emoji: '🚀' },
-];
+  { id: 'learn', title: 'Learn to code', description: 'Start from your first print() and build real fluency.', icon: 'leaf-outline' },
+  { id: 'compete', title: 'Prepare for contests', description: 'Train for USACO, ACSL and the problems that come next.', icon: 'trophy-outline' },
+  { id: 'both', title: 'Both', description: 'Learn the language, then compete with it.', icon: 'rocket-outline' },
+] as const;
 
 export default function GoalScreen() {
   const [goal, setGoal] = useState('both');
@@ -27,7 +28,7 @@ export default function GoalScreen() {
         {GOALS.map((entry) => (
           <Pressable key={entry.id} onPress={() => setGoal(entry.id)}>
             <Card style={[styles.goalCard, goal === entry.id && styles.goalCardActive]}>
-              <Text style={{ fontSize: 28 }}>{entry.emoji}</Text>
+              <AppIcon name={entry.icon} size={28} />
               <View style={{ flex: 1, gap: 2 }}>
                 <Text style={type.heading}>{entry.title}</Text>
                 <Text style={type.small}>{entry.description}</Text>

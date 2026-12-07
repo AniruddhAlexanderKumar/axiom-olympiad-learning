@@ -1,3 +1,4 @@
+import { AppIcon } from '../../src/components/AppIcon';
 import React, { useCallback, useEffect, useState } from 'react';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -134,16 +135,16 @@ export default function ProblemScreen() {
         <Card style={{ gap: spacing.sm }}>
           <View style={styles.resultHeader}>
             <Text style={type.heading}>
-              {result.solved ? 'Accepted 🎉' : `${result.passed}/${result.total} tests passed`}
+              {result.solved ? 'Accepted' : `${result.passed}/${result.total} tests passed`}
             </Text>
             <Text style={type.tiny}>{result.score} PTS</Text>
           </View>
           {result.xpAwarded > 0 ? <Text style={[type.small, { color: colors.greenDark }]}>+{result.xpAwarded} XP first solve</Text> : null}
-          {result.racesWon ? <Text style={[type.small, { color: colors.purple }]}>🏁 You won {result.racesWon === 1 ? 'a friend race' : `${result.racesWon} friend races`}!</Text> : null}
+          {result.racesWon ? <Text style={[type.small, { color: colors.purple }]}>You won {result.racesWon === 1 ? 'a friend race' : `${result.racesWon} friend races`}!</Text> : null}
           <View style={{ gap: 4 }}>
             {result.outcomes.map((outcome) => (
               <View key={outcome.index} style={styles.outcome}>
-                <Text style={{ fontSize: 14 }}>{outcome.passed ? '✅' : '❌'}</Text>
+                <AppIcon name={outcome.passed ? 'checkmark-circle-outline' : 'close-circle-outline'} size={14} />
                 <Text style={[type.small, { flex: 1 }]}>Test {outcome.index + 1}: {outcome.message}</Text>
                 {outcome.timeMs != null ? <Text style={type.tiny}>{outcome.timeMs} MS</Text> : null}
               </View>

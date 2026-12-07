@@ -1,3 +1,4 @@
+import { AppIcon } from '../../src/components/AppIcon';
 import React, { useCallback, useEffect, useState } from 'react';
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -56,7 +57,7 @@ export default function PlacementScreen() {
     return (
       <Screen>
         <View style={{ gap: spacing.md, paddingTop: spacing.xxl }}>
-          <Text style={{ fontSize: 48, textAlign: 'center' }}>🎯</Text>
+          <AppIcon name="locate-outline" size={48} />
           <Text style={[type.display, { textAlign: 'center' }]}>You're placed</Text>
           <Card>
             <Text style={[type.body, { textAlign: 'center' }]}>{recommendation}</Text>

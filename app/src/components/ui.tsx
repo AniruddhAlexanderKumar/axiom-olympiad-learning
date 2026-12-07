@@ -1,3 +1,4 @@
+import { AppIcon, type AppIconName } from './AppIcon';
 import React from 'react';
 import {
   ActivityIndicator,
@@ -169,9 +170,12 @@ export function Hearts({ hearts, max = 5 }: { hearts: number; max?: number }) {
   return (
     <View style={styles.heartsRow} accessibilityLabel={`${hearts} of ${max} hearts`}>
       {Array.from({ length: max }).map((_, index) => (
-        <Text key={index} style={{ fontSize: 16, opacity: index < hearts ? 1 : 0.22 }}>
-          ❤️
-        </Text>
+        <AppIcon
+          key={index}
+          name={index < hearts ? 'heart' : 'heart-outline'}
+          size={16}
+          color={index < hearts ? colors.red : colors.textFaint}
+        />
       ))}
     </View>
   );
@@ -197,20 +201,20 @@ export function SectionTitle({ title, action }: { title: string; action?: React.
 export function EmptyState({
   title,
   body,
-  emoji,
+  icon,
   mood = 'think',
   action,
 }: {
   title: string;
   body: string;
-  /** Show an emoji instead of Zumi. */
-  emoji?: string;
+  /** Show an icon instead of Zumi. */
+  icon?: AppIconName;
   mood?: MascotMood;
   action?: React.ReactNode;
 }) {
   return (
     <Card style={styles.empty}>
-      {emoji ? <Text style={{ fontSize: 32 }}>{emoji}</Text> : <Mascot mood={mood} size={72} />}
+      {icon ? <AppIcon name={icon} size={32} /> : <Mascot mood={mood} size={72} />}
       <Text style={[type.heading, { textAlign: 'center' }]}>{title}</Text>
       <Text style={[type.small, { textAlign: 'center' }]}>{body}</Text>
       {action}
@@ -376,7 +380,7 @@ export function NavRow({
   onPress,
   last = false,
 }: {
-  icon: string;
+  icon: AppIconName;
   title: string;
   subtitle?: string;
   right?: React.ReactNode;
@@ -391,7 +395,7 @@ export function NavRow({
       style={({ pressed }) => [styles.navRow, !last && styles.navRowDivider, pressed && { opacity: 0.6 }]}
     >
       <View style={styles.navIcon}>
-        <Text style={{ fontSize: 20 }}>{icon}</Text>
+        <AppIcon name={icon} size={20} />
       </View>
       <View style={{ flex: 1, gap: 2 }}>
         <Text style={type.heading}>{title}</Text>

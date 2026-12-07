@@ -1,3 +1,4 @@
+import { AppIcon } from './AppIcon';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { colors, radius, spacing, type, themed } from '../theme';
@@ -192,7 +193,7 @@ function TrueFalse({
               },
             ]}
           >
-            <Text style={{ fontSize: 26 }}>{option ? '✅' : '❌'}</Text>
+            <AppIcon name={option ? 'checkmark-circle-outline' : 'close-circle-outline'} size={26} />
             <Text style={type.heading}>{option ? 'True' : 'False'}</Text>
           </Pressable>
         ))}

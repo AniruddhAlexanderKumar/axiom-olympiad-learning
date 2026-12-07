@@ -248,7 +248,7 @@ export function FriendsPanel() {
           {data.leaderboard.map((person) => (
             <View key={person.id} style={[styles.row, person.isYou && styles.rowYou]}>
               <Text style={[type.heading, styles.rank, person.rank <= 3 && { color: colors.orange }]}>
-                {person.rank === 1 ? '🥇' : person.rank === 2 ? '🥈' : person.rank === 3 ? '🥉' : person.rank}
+                {person.rank}
               </Text>
               <Avatar person={person} size={36} />
               <View style={{ flex: 1 }}>
@@ -257,7 +257,7 @@ export function FriendsPanel() {
                   {person.isYou ? ' (you)' : ''}
                 </Text>
                 <Text style={type.tiny}>
-                  🔥 {person.streak} · LV {person.level} · {person.league.toUpperCase()}
+                  {person.streak} · LV {person.level} · {person.league.toUpperCase()}
                 </Text>
               </View>
               <Text style={[type.heading, { color: colors.blue }]}>{person.weeklyXp}</Text>
@@ -316,7 +316,7 @@ export function FriendsPanel() {
                 </Text>
                 <Text style={type.tiny}>
                   {(race.problemTitle ?? race.problemId).toUpperCase()}
-                  {race.winnerName ? ` · 🏁 ${race.winnerName.toUpperCase()} WON` : race.joiner ? ' · IN PROGRESS' : ''}
+                  {race.winnerName ? ` · ${race.winnerName.toUpperCase()} WON` : race.joiner ? ' · IN PROGRESS' : ''}
                 </Text>
               </View>
               <Pill label={race.code} color={colors.purple} />

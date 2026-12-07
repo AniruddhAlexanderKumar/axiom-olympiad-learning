@@ -1,3 +1,4 @@
+import { AppIcon } from '../../src/components/AppIcon';
 import React, { useEffect, useState } from 'react';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -69,7 +70,7 @@ export default function LanguageScreen() {
                 !track.available && { opacity: 0.5 },
               ]}
             >
-              <Text style={{ fontSize: 28 }}>{track.language === 'python' ? '🐍' : '💻'}</Text>
+              <AppIcon name={track.language === 'python' ? 'code-slash-outline' : 'laptop-outline'} size={28} />
               <View style={{ flex: 1 }}>
                 <Text style={type.heading}>{track.title}</Text>
                 <Text style={type.small}>{track.description}</Text>

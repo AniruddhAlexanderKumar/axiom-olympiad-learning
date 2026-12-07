@@ -32,5 +32,11 @@
   "devDependencies": {
     "@types/react": "~19.3.0",
     "typescript": "~5.9.2"
+  },
+  "overrides": {
+    "cross-spawn": "^7.1.1",
+    "@expo/fingerprint": {
+      "minimatch": "^11.0.9"
+    }
   }
 }

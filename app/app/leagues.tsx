@@ -1,3 +1,4 @@
+import { AppIcon, type AppIconName } from '../src/components/AppIcon';
 import React, { useCallback, useState } from 'react';
 import { useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -7,7 +8,7 @@ import { BackHeader, Card, ErrorNote, Loading, Pill, Screen } from '../src/compo
 import { colors, radius, spacing, type, themed } from '../src/theme';
 import type { LeagueData } from '../src/types';
 
-const TIER_ICON: Record<string, string> = { bronze: '🥉', silver: '🥈', gold: '🥇', diamond: '💎' };
+const TIER_ICON: Record<string, AppIconName> = { bronze: 'medal-outline', silver: 'medal-outline', gold: 'medal-outline', diamond: 'diamond-outline' };
 type Tab = 'league' | 'friends';
 
 export default function LeaguesScreen() {
@@ -40,8 +41,8 @@ export default function LeaguesScreen() {
       <View style={styles.segment} accessibilityRole="tablist">
         {(
           [
-            ['league', '🏆 League'],
-            ['friends', '🤝 Friends'],
+            ['league', 'League'],
+            ['friends', 'Friends'],
           ] as const
         ).map(([id, label]) => (
           <Pressable
@@ -66,7 +67,7 @@ export default function LeaguesScreen() {
         <>
           <View style={{ gap: 2 }}>
             <Text style={type.display} accessibilityRole="header">
-              {TIER_ICON[data.tier] ?? '🏆'} {capitalise(data.tier)} League
+              <AppIcon name={TIER_ICON[data.tier] ?? 'trophy-outline'} /> {capitalise(data.tier)} League
             </Text>
             <Text style={type.small}>Week of {data.weekStart} · ranked by XP earned this week</Text>
           </View>

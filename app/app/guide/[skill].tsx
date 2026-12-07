@@ -1,3 +1,4 @@
+import { AppIcon } from '../../src/components/AppIcon';
 import React, { useCallback, useEffect, useState } from 'react';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -37,7 +38,7 @@ export default function GuideScreen() {
     <Screen>
       <View style={styles.topBar}>
         <Pressable onPress={back} accessibilityLabel="Back to path" hitSlop={10}>
-          <Text style={{ fontSize: 22, color: colors.textFaint }}>✕</Text>
+          <AppIcon name="close-outline" size={22} />
         </Pressable>
         <Text style={type.tiny}>UNIT {guide.skill.unit} TIPS</Text>
         <View style={{ width: 22 }} />
@@ -82,7 +83,7 @@ export default function GuideScreen() {
         <Card style={[{ gap: spacing.md }, styles.mistakes]}>
           {guide.mistakes.map((mistake) => (
             <View key={mistake} style={{ flexDirection: 'row', gap: spacing.sm }}>
-              <Text style={{ fontSize: 16 }}>⚠️</Text>
+              <AppIcon name="warning-outline" size={16} />
               <Text style={[type.body, { flex: 1 }]}>{mistake}</Text>
             </View>
           ))}

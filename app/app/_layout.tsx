@@ -38,7 +38,7 @@ function SignInGuard() {
   const area = segments[0];
   useEffect(() => {
     if (loading || user) return;
-    if (area && area !== 'auth' && area !== 'welcome') router.replace('/welcome');
+    if (area && area !== 'auth' && area !== 'signin' && area !== 'welcome') router.replace('/welcome');
   }, [loading, user, area]);
   return null;
 }

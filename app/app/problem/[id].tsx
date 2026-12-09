@@ -6,7 +6,7 @@ import { api, ApiError } from '../../src/api';
 import { CodeEditor } from '../../src/components/CodeEditor';
 import { Button, Card, Chip, ErrorNote, Loading, Pill, Screen, ScreenError } from '../../src/components/ui';
 import { colors, radius, spacing, type, themed } from '../../src/theme';
-import type { Problem, SubmitResponse } from '../../src/types';
+import type { Problem, SampleResult, SubmitResponse } from '../../src/types';
 
 const LANGUAGE_LABEL: Record<string, string> = {
   python: 'Python',
@@ -17,9 +17,17 @@ const LANGUAGE_LABEL: Record<string, string> = {
 
 export default function ProblemScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
+  return <ProblemContent key={id} id={id} />;
+}
+
+function ProblemContent({ id }: { id: string }) {
   const [problem, setProblem] = useState<Problem | null>(null);
   const [language, setLanguage] = useState('python');
-  const [source, setSource] = useState('');
+  const [drafts, setDrafts] = useState<Record<string, string>>({});
+  const source = drafts[language] ?? problem?.starterCode?.[language] ?? '';
+  const [sampleResult, setSampleResult] = useState<SampleResult | null>(null);
+  const [runningSample, setRunningSample] = useState(false);
+  const [loadingEditorial, setLoadingEditorial] = useState(false);
   const [result, setResult] = useState<SubmitResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [errorStatus, setErrorStatus] = useState(0);
@@ -33,8 +41,7 @@ export default function ProblemScreen() {
       const payload = await api.get<Problem>(`/problems/${id}`);
       setProblem(payload);
       setLanguage(payload.contestLanguage ?? 'python');
-      setSource(payload.starterCode?.[payload.contestLanguage ?? 'python'] ?? payload.starterCode?.python ?? '');
-      setShowEditorial(Boolean(payload.editorialUnlocked && payload.editorial));
+      setShowEditorial(false);
     } catch (caught) {
       setErrorStatus(caught instanceof ApiError ? caught.status : 0);
       setError(caught instanceof ApiError ? caught.message : 'Could not load that problem.');
@@ -47,21 +54,61 @@ export default function ProblemScreen() {
 
   function pickLanguage(next: string) {
     setLanguage(next);
-    if (problem?.starterCode?.[next]) setSource(problem.starterCode[next] as string);
+    setSampleResult(null);
   }
 
   async function submit() {
-    if (!problem) return;
+    if (!problem || busy || runningSample) return;
     setBusy(true);
     setError(null);
     try {
       const payload = await api.post<SubmitResponse>(`/problems/${problem.id}/submit`, { language, source });
       setResult(payload);
-      if (payload.solved) load();
+      setProblem((current) => current && ({
+        ...current,
+        attempts: current.attempts + 1,
+        solved: current.solved || payload.solved,
+        editorialUnlocked: current.editorialUnlocked || payload.editorialUnlocked,
+        editorialHint: payload.editorialUnlocked ? null : current.editorialHint,
+      }));
     } catch (caught) {
       setError(caught instanceof ApiError ? caught.message : 'Submission failed.');
     } finally {
       setBusy(false);
+    }
+  }
+
+  async function runExample() {
+    if (!problem || busy || runningSample) return;
+    setRunningSample(true);
+    setSampleResult(null);
+    setError(null);
+    try {
+      const payload = await api.post<SampleResult>(`/problems/${problem.id}/sample`, { language, source });
+      setSampleResult(payload);
+    } catch (caught) {
+      setError(caught instanceof ApiError ? caught.message : 'Could not run the sample.');
+    } finally {
+      setRunningSample(false);
+    }
+  }
+
+  async function revealEditorial() {
+    if (!problem?.editorialUnlocked || loadingEditorial) return;
+    if (problem.editorial) {
+      setShowEditorial(true);
+      return;
+    }
+    setLoadingEditorial(true);
+    setError(null);
+    try {
+      const payload = await api.get<{ editorial: string }>(`/problems/${problem.id}/editorial`);
+      setProblem((current) => current && { ...current, editorial: payload.editorial });
+      setShowEditorial(true);
+    } catch (caught) {
+      setError(caught instanceof ApiError ? caught.message : 'Could not load the editorial.');
+    } finally {
+      setLoadingEditorial(false);
     }
   }
 
@@ -101,7 +148,7 @@ export default function ProblemScreen() {
             <Text style={styles.mono}>{problem.sampleTest.stdin.trim() || '(none)'}</Text>
             <Text style={type.tiny}>EXPECTED OUTPUT</Text>
             <Text style={styles.mono}>{problem.sampleTest.expected}</Text>
-            <Text style={type.tiny}>{problem.testCount} HIDDEN TESTS</Text>
+            <Text style={type.tiny}>{problem.testCount} TESTS TOTAL</Text>
           </View>
         ) : null}
       </Card>
@@ -113,12 +160,15 @@ export default function ProblemScreen() {
             label={LANGUAGE_LABEL[entry.id] ?? entry.label}
             active={language === entry.id}
             tone={colors.blue}
-            onPress={() => pickLanguage(entry.id)}
+            onPress={() => { if (!busy && !runningSample) pickLanguage(entry.id); }}
           />
         ))}
       </View>
 
-      <CodeEditor value={source} onChange={setSource} language={language} minHeight={260} />
+      <CodeEditor key={language} value={source} onChange={(value) => {
+        setDrafts((current) => ({ ...current, [language]: value }));
+        setSampleResult(null);
+      }} language={language} minHeight={260} disabled={runningSample || busy} />
 
       {!problem.judgeConfigured ? (
         <Card tone="muted">
@@ -128,7 +178,19 @@ export default function ProblemScreen() {
         </Card>
       ) : null}
 
-      <Button label="Submit for grading" variant="blue" onPress={submit} loading={busy} disabled={!source.trim()} />
+      {problem.sampleTest && problem.judgeConfigured ? (
+        <Button label="Run sample" variant="secondary" onPress={runExample} loading={runningSample} disabled={busy || !source.trim()} />
+      ) : null}
+      {sampleResult ? (
+        <Card style={{ gap: spacing.sm }}>
+          <Text style={type.heading}>{sampleResult.passed ? 'Sample passed' : sampleResult.status}</Text>
+          {!sampleResult.passed ? <Text style={type.small}>{sampleResult.message}</Text> : null}
+          <Text style={type.tiny}>YOUR OUTPUT</Text>
+          <Text style={styles.mono} selectable>{sampleResult.output || '(no output)'}</Text>
+          {sampleResult.truncated ? <Text style={type.small}>Showing the first 4,000 characters.</Text> : null}
+        </Card>
+      ) : null}
+      <Button label="Submit for grading" variant="blue" onPress={submit} loading={busy} disabled={runningSample || !problem.judgeConfigured || !source.trim()} />
       {error ? <Text style={[type.small, { color: colors.redDark }]}>{error}</Text> : null}
 
       {result ? (
@@ -167,7 +229,8 @@ export default function ProblemScreen() {
             label={problem.editorialUnlocked ? 'Reveal editorial' : 'Locked'}
             variant="secondary"
             disabled={!problem.editorialUnlocked}
-            onPress={() => setShowEditorial(true)}
+            onPress={revealEditorial}
+            loading={loadingEditorial}
           />
         )}
         {problem.editorialHint ? <Text style={type.small}>{problem.editorialHint}</Text> : null}

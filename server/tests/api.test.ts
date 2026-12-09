@@ -181,6 +181,19 @@ describe('compete', () => {
     assert.equal(race.status, 403);
   });
 
+  it('enforces tier prerequisites on topic checks and sample runs', async () => {
+    const check = await call('/compete/topics/usaco-simulation/check', {
+      method: 'POST',
+      body: { challengeId: 'sim-check-1', answer: { optionId: 'a' } },
+    });
+    assert.equal(check.status, 403);
+    const sample = await call('/problems/usaco-robot-path/sample', {
+      method: 'POST',
+      body: { language: 'python', source: 'print(1)' },
+    });
+    assert.equal(sample.status, 403);
+  });
+
   it('opens a tier once its Learn skills are complete', async () => {
     const { query } = await import('../src/db.js');
     const { getContent } = await import('../src/content.js');
@@ -197,6 +210,33 @@ describe('compete', () => {
     const compete = await call<{ tracks: { id: string; tiers: { id: string; unlocked: boolean }[] }[] }>('/compete');
     const bronze = compete.body.tracks.find((track) => track.id === 'usaco')?.tiers.find((tier) => tier.id === 'bronze');
     assert.equal(bronze?.unlocked, true);
+    const topic = await call('/compete/topics/usaco-simulation');
+    assert.equal(topic.status, 200);
+    assert.equal(Object.hasOwn(topic.body.topic, 'editorial'), false);
+    assert.ok(topic.body.topic.checks.length > 0);
+  });
+
+  it('shares one code-run limit across problem submissions and samples', async () => {
+    const { query } = await import('../src/db.js');
+    const me = await call<{ user: { id: string } }>('/auth/me');
+    try {
+      const requests = Array.from({ length: 13 }, (_, index) => call(
+        `/problems/usaco-robot-path/${index % 2 === 0 ? 'sample' : 'submit'}`,
+        { method: 'POST', body: { language: 'python', source: 'print(1)' } },
+      ));
+      const results = await Promise.all(requests);
+      assert.equal(results.filter(({ status }) => status === 503).length, 12);
+      assert.equal(results.filter(({ status }) => status === 429).length, 1);
+      await query("UPDATE judge_rate_limits SET window_started_at = now() - interval '61 seconds' WHERE user_id = $1",
+        [me.body.user.id]);
+      const next = await call('/problems/usaco-robot-path/sample', {
+        method: 'POST',
+        body: { language: 'python', source: 'print(1)' },
+      });
+      assert.equal(next.status, 503);
+    } finally {
+      await query('DELETE FROM judge_rate_limits WHERE user_id = $1', [me.body.user.id]);
+    }
   });
 
   it('keeps problem editorials locked and refuses execution without Judge0', async () => {

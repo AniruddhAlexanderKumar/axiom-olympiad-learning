@@ -4,6 +4,7 @@ import { getContent } from '../content.js';
 import { query, queryOne } from '../db.js';
 import { HttpError, wrap } from '../http.js';
 import { LANGUAGE_LABELS, runTests } from '../judge0.js';
+import { allowJudgeRun } from '../judge-limit.js';
 import { evaluateBadgesSafe } from '../badges.js';
 import { addXp, getStats, recordActivity } from '../progress.js';
 
@@ -123,6 +124,7 @@ contestsRouter.post(
 
     const language = String(req.body?.language ?? 'python');
     const source = String(req.body?.source ?? '');
+    if (!(await allowJudgeRun(user.id, res))) return;
     const run = await runTests({
       language,
       source,

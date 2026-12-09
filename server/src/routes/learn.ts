@@ -6,6 +6,7 @@ import { HttpError, wrap } from '../http.js';
 import { badgeTitles, evaluateBadgesSafe } from '../badges.js';
 import { challengeXp, gradeChallenge } from '../grade.js';
 import { runTests } from '../judge0.js';
+import { allowJudgeRun } from '../judge-limit.js';
 import { publicChallenge } from '../serialize.js';
 import {
   HEART_MAX,
@@ -650,6 +651,7 @@ learnRouter.post(
     if (challenge.type === 'frq' && !skipped) {
       const source = String((req.body?.answer as { source?: string })?.source ?? '');
       const language = String((req.body?.answer as { language?: string })?.language ?? 'python');
+      if (!(await allowJudgeRun(user.id, res))) return;
       const run = await runTests({
         language,
         source,

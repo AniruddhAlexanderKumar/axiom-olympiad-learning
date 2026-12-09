@@ -9,6 +9,10 @@ import type { Challenge, TopicDetail } from '../../src/types';
 
 export default function TopicScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
+  return <TopicContent key={id} id={id} />;
+}
+
+function TopicContent({ id }: { id: string }) {
   const [data, setData] = useState<TopicDetail | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [errorStatus, setErrorStatus] = useState(0);
@@ -17,7 +21,7 @@ export default function TopicScreen() {
   const [answer, setAnswer] = useState<unknown>(null);
   const [ready, setReady] = useState(false);
   const [feedback, setFeedback] = useState<{ correct: boolean; expected: string; explanation: string } | null>(null);
-  const [showEditorial, setShowEditorial] = useState(false);
+  const [correctChecks, setCorrectChecks] = useState(0);
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(async () => {
@@ -50,6 +54,7 @@ export default function TopicScreen() {
         { challengeId: check.id, answer },
       );
       setFeedback(payload.result);
+      if (payload.result.correct) setCorrectChecks((value) => value + 1);
     } catch (caught) {
       setCheckError(caught instanceof ApiError ? caught.message : 'Could not check that answer.');
     } finally {
@@ -110,7 +115,7 @@ export default function TopicScreen() {
                   setFeedback(null);
                   setAnswer(null);
                   setReady(false);
-                  setCheckIndex((value) => Math.min(value + 1, checks.length - 1));
+                  setCheckIndex((value) => value + 1);
                 }}
               />
             </Card>
@@ -119,10 +124,15 @@ export default function TopicScreen() {
           )}
           {checkError ? <Text style={[type.small, { color: colors.redDark }]}>{checkError}</Text> : null}
         </View>
+      ) : checks.length > 0 ? (
+        <Card tone="green" style={{ gap: spacing.sm }}>
+          <Text style={type.heading}>Topic checks complete</Text>
+          <Text style={type.body}>{correctChecks} of {checks.length} correct. Put what you learned into practice below.</Text>
+        </Card>
       ) : null}
 
       <View style={{ gap: spacing.sm }}>
-        <Text style={type.heading}>Problems</Text>
+        <Text style={type.heading}>Practice problems</Text>
         {data.topic.problems.map((problem) => (
           <Pressable key={problem.id} onPress={() => router.push(`/problem/${problem.id}`)}>
             <Card style={styles.problemRow}>
@@ -138,19 +148,6 @@ export default function TopicScreen() {
         ))}
       </View>
 
-      <View style={{ gap: spacing.sm }}>
-        <View style={styles.checkHeader}>
-          <Text style={type.heading}>Editorial</Text>
-          <Pill label="SPOILERS" color={colors.purple} />
-        </View>
-        {showEditorial ? (
-          <Card tone="purple">
-            <Text style={type.body}>{data.topic.editorial}</Text>
-          </Card>
-        ) : (
-          <Button label="Reveal editorial" variant="secondary" onPress={() => setShowEditorial(true)} />
-        )}
-      </View>
     </Screen>
   );
 }

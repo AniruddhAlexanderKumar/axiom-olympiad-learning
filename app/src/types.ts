@@ -255,7 +255,6 @@ export interface TopicDetail {
     summary: string;
     explanation: string;
     workedExample: string;
-    editorial: string;
     checks: Challenge[];
     problems: { id: string; title: string; difficulty: string; points: number; solved: boolean; attempts: number }[];
   };
@@ -290,6 +289,8 @@ export interface RunOutcome {
   timeMs: number | null;
   memoryKb: number | null;
 }
+
+export type SampleResult = RunOutcome & { output: string; truncated: boolean };
 
 export interface SubmitResponse {
   passed: number;

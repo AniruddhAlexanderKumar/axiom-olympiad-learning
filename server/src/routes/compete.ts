@@ -6,7 +6,8 @@ import { getContent, findTopic, type Problem } from '../content.js';
 import { query, queryOne } from '../db.js';
 import { HttpError, wrap } from '../http.js';
 import { gradeChallenge, challengeXp } from '../grade.js';
-import { LANGUAGE_LABELS, judgeConfigured, runTests } from '../judge0.js';
+import { LANGUAGE_LABELS, judgeConfigured, runSample, runTests } from '../judge0.js';
+import { allowJudgeRun } from '../judge-limit.js';
 import { publicChallenge } from '../serialize.js';
 import {
   addXp,
@@ -122,7 +123,6 @@ competeRouter.get(
         summary: topic.summary,
         explanation: topic.lesson.explanation,
         workedExample: topic.lesson.workedExample,
-        editorial: topic.editorial,
         checks: topic.lesson.checks.map(publicChallenge),
         problems: topic.problemIds
           .map((id) => content.problems.get(id))
@@ -148,6 +148,9 @@ competeRouter.post(
     const content = await getContent();
     const found = findTopic(content, String(req.params.topicId));
     if (!found) throw new HttpError(404, 'That topic does not exist.');
+    if (!(await tierUnlocked(user.id, found.tier.unlockSkills))) {
+      throw new HttpError(403, 'Finish the Learn lessons that unlock this tier first.');
+    }
     const challenge = found.topic.lesson.checks.find((entry) => entry.id === String(req.body?.challengeId));
     if (!challenge) throw new HttpError(404, 'Unknown question.');
 
@@ -240,6 +243,25 @@ competeRouter.get(
 );
 
 competeRouter.post(
+  '/problems/:problemId/sample',
+  requireAuth,
+  wrap(async (req, res) => {
+    const user = currentUser(req);
+    const { problem } = await loadProblemForUser(String(req.params.problemId), user.id);
+    const sample = problem.tests[0];
+    if (!sample) throw new HttpError(404, 'This problem has no sample.');
+    if (!(await allowJudgeRun(user.id, res))) return;
+    res.json(await runSample({
+      language: String(req.body?.language ?? 'python'),
+      source: String(req.body?.source ?? ''),
+      sample,
+      timeLimitMs: problem.timeLimitMs,
+      memoryLimitKb: problem.memoryLimitKb,
+    }));
+  }),
+);
+
+competeRouter.post(
   '/problems/:problemId/submit',
   requireAuth,
   wrap(async (req, res) => {
@@ -249,6 +271,7 @@ competeRouter.post(
     const source = String(req.body?.source ?? '');
     const stats = await getStats(user.id);
 
+    if (!(await allowJudgeRun(user.id, res))) return;
     const run = await runTests({
       language,
       source,

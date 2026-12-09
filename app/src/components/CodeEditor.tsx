@@ -1,38 +1,51 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
-import { colors, radius, spacing, type, themed } from '../theme';
+import { radius, spacing, themed } from '../theme';
 
-const SYMBOLS = ['    ', ':', '(', ')', '[', ']', '{', '}', '"', "'", '=', '<', '>', '+', '-', '_'];
+const SYMBOLS = [':', '(', ')', '[', ']', '{', '}', '"', "'", '=', '<', '>', '+', '-', '_'];
 
 export function CodeEditor({
   value,
   onChange,
   language,
   minHeight = 220,
+  disabled = false,
 }: {
   value: string;
   onChange: (next: string) => void;
   language: string;
   minHeight?: number;
+  disabled?: boolean;
 }) {
-  const [selection, setSelection] = useState({ start: value.length, end: value.length });
+  const editor = useRef<React.ComponentRef<typeof TextInput>>(null);
+  const selection = useRef({ start: value.length, end: value.length });
+  const [caret, setCaret] = useState<{ start: number; end: number }>();
   const lineCount = value.split('\n').length;
 
   function insert(symbol: string) {
-    const start = selection.start ?? value.length;
-    const end = selection.end ?? start;
-    const next = `${value.slice(0, start)}${symbol}${value.slice(end)}`;
-    onChange(next);
-    const caret = start + symbol.length;
-    setSelection({ start: caret, end: caret });
+    const start = Math.min(selection.current.start, value.length);
+    const end = Math.min(selection.current.end, value.length);
+    onChange(`${value.slice(0, start)}${symbol}${value.slice(end)}`);
+    const nextPosition = start + symbol.length;
+    selection.current = { start: nextPosition, end: nextPosition };
+    setCaret(selection.current);
+    editor.current?.focus();
   }
 
   function handleChange(next: string) {
-    onChange(next);
+    const { start, end } = selection.current;
+    const enteredNewline = next === `${value.slice(0, start)}\n${value.slice(end)}`;
+    if (!enteredNewline) {
+      setCaret(undefined);
+      onChange(next);
+      return;
+    }
+    const prefix = value.slice(0, start);
+    const line = prefix.slice(prefix.lastIndexOf('\n') + 1);
+    const indent = line.match(/^[ \t]*/)?.[0] ?? '';
+    const opensBlock = language.toLowerCase() === 'python' ? line.trimEnd().endsWith(':') : line.trimEnd().endsWith('{');
+    insert(`\n${indent}${opensBlock ? '    ' : ''}`);
   }
-
-  const lines = value.split('\n');
-  const indent = (lines[lines.length - 1]?.match(/^\s*/)?.[0] ?? '').length;
 
   return (
     <View style={styles.wrapper}>
@@ -49,10 +62,18 @@ export function CodeEditor({
           ))}
         </View>
         <TextInput
+          ref={editor}
           multiline
+          editable={!disabled}
           value={value}
           onChangeText={handleChange}
-          onSelectionChange={(event) => setSelection(event.nativeEvent.selection)}
+          selection={caret}
+          onSelectionChange={(event) => {
+            const next = event.nativeEvent.selection;
+            if (caret && (next.start !== caret.start || next.end !== caret.end)) return;
+            selection.current = next;
+            if (caret) setCaret(undefined);
+          }}
           autoCapitalize="none"
           autoCorrect={false}
           spellCheck={false}
@@ -63,17 +84,18 @@ export function CodeEditor({
           accessibilityLabel="Code editor"
         />
       </View>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.symbolBar}>
+      <ScrollView horizontal keyboardShouldPersistTaps="always" showsHorizontalScrollIndicator={false} contentContainerStyle={styles.symbolBar}>
         <Pressable
-          onPress={() => insert(`${' '.repeat(indent + 4)}`)}
+          disabled={disabled}
+          onPress={() => insert('    ')}
           style={styles.symbol}
           accessibilityLabel="Indent"
         >
           <Text style={styles.symbolLabel}>⇥ Tab</Text>
         </Pressable>
-        {SYMBOLS.slice(1).map((symbol) => (
-          <Pressable key={symbol} onPress={() => insert(symbol)} style={styles.symbol}>
-            <Text style={styles.symbolLabel}>{symbol === '    ' ? 'space' : symbol}</Text>
+        {SYMBOLS.map((symbol) => (
+          <Pressable key={symbol} disabled={disabled} onPress={() => insert(symbol)} style={styles.symbol}>
+            <Text style={styles.symbolLabel}>{symbol}</Text>
           </Pressable>
         ))}
       </ScrollView>

@@ -73,7 +73,12 @@ function decode(value: string | null | undefined): string {
 
 function friendly(statusId: number, stderr: string): string {
   if (statusId === 5) return 'Took too long — check for an infinite loop.';
-  if (statusId === 6) return stderr.split('\n').slice(0, 3).join(' ').slice(0, 300) || 'Compilation error.';
+  if (statusId === 6) {
+    if (stderr.includes("SyntaxError: expected ':'")) {
+      return 'A colon may be missing at the end of an if, else, loop, or function line.';
+    }
+    return stderr.split('\n').map((line) => line.trim()).filter(Boolean).slice(-3).join(' ').slice(0, 300) || 'Compilation error.';
+  }
   if (statusId >= 7 && statusId <= 12) {
     return stderr.split('\n')[0]?.slice(0, 200) || 'Your program crashed on this test.';
   }
@@ -113,13 +118,15 @@ async function judgeFetch(path: string, signal: AbortSignal, init: RequestInit =
 
 export const MAX_SOURCE_CHARS = 64_000;
 
-export async function runTests(options: {
+type RunOptions = {
   language: string;
   source: string;
   tests: ProblemTest[];
   timeLimitMs: number;
   memoryLimitKb: number;
-}): Promise<RunResult> {
+};
+
+async function executeTests(options: RunOptions): Promise<BatchStatus[]> {
   if (!judgeConfigured()) {
     throw new HttpError(
       503,
@@ -184,7 +191,7 @@ export async function runTests(options: {
     await new Promise((resolve) => setTimeout(resolve, 700));
   }
 
-  const outcomes: TestOutcome[] = tokens.map((token, index) => {
+  return tokens.map((token) => {
     const entry = statuses.get(token);
     if (!entry || !TERMINAL.has(entry.status?.id)) {
       throw new HttpError(502, 'The code runner did not finish in time. Try submitting again.');
@@ -192,21 +199,38 @@ export async function runTests(options: {
     if (entry.status.id === 13) {
       throw new HttpError(502, 'The code runner hit an internal error. Try submitting again.');
     }
-    const stderr = decode(entry.stderr) || decode(entry.compile_output);
-    const passed = entry.status.id === 3;
-    return {
-      index,
-      passed,
-      status: STATUS_LABELS[entry.status.id] ?? entry.status.description,
-      message: passed ? 'Passed' : friendly(entry.status.id, stderr),
-      timeMs: entry.time ? Math.round(Number(entry.time) * 1000) : null,
-      memoryKb: entry.memory ?? null,
-    };
+    return entry;
   });
+}
 
+function outcomeFor(entry: BatchStatus, index: number, showRuntimeDetails: boolean): TestOutcome {
+  const details = entry.status.id === 6
+    ? decode(entry.compile_output)
+    : showRuntimeDetails ? decode(entry.stderr) : '';
+  const passed = entry.status.id === 3;
+  return {
+    index,
+    passed,
+    status: STATUS_LABELS[entry.status.id] ?? entry.status.description,
+    message: passed ? 'Passed' : friendly(entry.status.id, details),
+    timeMs: entry.time ? Math.round(Number(entry.time) * 1000) : null,
+    memoryKb: entry.memory ?? null,
+  };
+}
+
+export async function runTests(options: RunOptions): Promise<RunResult> {
+  const entries = await executeTests(options);
+  const outcomes = entries.map((entry, index) => outcomeFor(entry, index, false));
   return {
     passed: outcomes.filter((outcome) => outcome.passed).length,
     total: outcomes.length,
     outcomes,
   };
+}
+
+/** Only the dedicated public-sample route can return program output. */
+export async function runSample(options: Omit<RunOptions, 'tests'> & { sample: ProblemTest }) {
+  const [entry] = await executeTests({ ...options, tests: [options.sample] });
+  const stdout = decode(entry.stdout);
+  return { ...outcomeFor(entry, 0, true), output: stdout.slice(0, 4000), truncated: stdout.length > 4000 };
 }
